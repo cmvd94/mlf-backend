@@ -11,6 +11,8 @@ import { StockTransferController } from "@/interfaces/controllers/admin/StockTra
 import { SaleController } from "@/interfaces/controllers/admin/SaleController";
 import { DebitNoteController } from "@/interfaces/controllers/admin/DebitNoteController";
 import { CreditNoteController } from "@/interfaces/controllers/admin/CreditNoteController";
+import { ProformaInvoiceController } from "@/interfaces/controllers/admin/ProformaInvoiceController";
+import { PurchaseOrderController } from "@/interfaces/controllers/admin/PurchaseOrderController";
 import { AdminRepository } from "@/infrastructure/repositories/admin/AdminRepository";
 import { CreateUserUseCase } from "@/application/useCases/admin/CRUDAdminUser/CreateUserUseCase";
 import { initLoggerDI } from "./initRegisterLoggerDI";
@@ -34,3 +36,5 @@ export const stockTransferController = container.resolve(StockTransferController
 export const saleController = container.resolve(SaleController);
 export const debitNoteController = container.resolve(DebitNoteController);
 export const creditNoteController = container.resolve(CreditNoteController);
+export const proformaInvoiceController = container.resolve(ProformaInvoiceController);
+export const purchaseOrderController = container.resolve(PurchaseOrderController);

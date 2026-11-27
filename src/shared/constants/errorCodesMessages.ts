@@ -124,6 +124,14 @@ export const ERROR_CODES = {
   SALE_NOT_FOUND: "SALE_NOT_FOUND",
   SALES_NUMBER_ALREADY_EXISTS: "SALES_NUMBER_ALREADY_EXISTS",
 
+  // Proforma Invoice Specific
+  PROFORMA_INVOICE_NOT_FOUND: "PROFORMA_INVOICE_NOT_FOUND",
+  PROFORMA_INVOICE_NUMBER_ALREADY_EXISTS: "PROFORMA_INVOICE_NUMBER_ALREADY_EXISTS",
+
+  // Purchase Order Specific
+  PURCHASE_ORDER_NOT_FOUND: "PURCHASE_ORDER_NOT_FOUND",
+  PURCHASE_ORDER_NUMBER_ALREADY_EXISTS: "PURCHASE_ORDER_NUMBER_ALREADY_EXISTS",
+
   // Debit Note Specific
   DEBIT_NOTE_NOT_FOUND: "DEBIT_NOTE_NOT_FOUND",
   DEBIT_NOTE_NUMBER_ALREADY_EXISTS: "DEBIT_NOTE_NUMBER_ALREADY_EXISTS",
@@ -259,6 +267,14 @@ export const ERROR_MESSAGES = {
   // Sales Specific
   SALE_NOT_FOUND: "Sale not found",
   SALES_NUMBER_ALREADY_EXISTS: "Sales number already exists",
+
+  // Proforma Invoice Specific
+  PROFORMA_INVOICE_NOT_FOUND: "Proforma invoice not found",
+  PROFORMA_INVOICE_NUMBER_ALREADY_EXISTS: "Proforma invoice number already exists",
+
+  // Purchase Order Specific
+  PURCHASE_ORDER_NOT_FOUND: "Purchase order not found",
+  PURCHASE_ORDER_NUMBER_ALREADY_EXISTS: "Purchase order number already exists",
 
   // Debit Note Specific
   DEBIT_NOTE_NOT_FOUND: "Debit note not found",

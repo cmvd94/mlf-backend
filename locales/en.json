@@ -75,6 +75,13 @@
     "FETCHED": "Purchase entry fetched successfully",
     "LIST_FETCHED": "Purchase list fetched successfully"
   },
+  "PURCHASE_ORDER": {
+    "CREATED": "Purchase order created successfully",
+    "UPDATED": "Purchase order updated successfully",
+    "DELETED": "Purchase order deleted successfully",
+    "FETCHED": "Purchase order fetched successfully",
+    "LIST_FETCHED": "Purchase order list fetched successfully"
+  },
   "STOCK_SUMMARY": {
     "FETCHED": "Stock summary fetched successfully"
   },
@@ -93,6 +100,14 @@
     "FETCHED": "Sale entry fetched successfully",
     "LIST_FETCHED": "Sales list fetched successfully",
     "AVAILABLE_STOCK_FETCHED": "Available stocks for sale fetched successfully"
+  },
+  "PROFORMA_INVOICE": {
+    "CREATED": "Proforma invoice created successfully",
+    "UPDATED": "Proforma invoice updated successfully",
+    "DELETED": "Proforma invoice deleted successfully",
+    "FETCHED": "Proforma invoice fetched successfully",
+    "LIST_FETCHED": "Proforma invoice list fetched successfully",
+    "AVAILABLE_STOCK_FETCHED": "Available stocks for proforma invoice fetched successfully"
   },
   "DEBIT_NOTE": {
     "CREATED": "Debit note recorded successfully and stock updated",

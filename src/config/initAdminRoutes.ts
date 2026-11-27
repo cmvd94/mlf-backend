@@ -12,6 +12,8 @@ import {
   saleController,
   debitNoteController,
   creditNoteController,
+  proformaInvoiceController,
+  purchaseOrderController,
 } from "./di/initResolveDependencies";
 
 export const initAdminRoutes = (app: Application) => {
@@ -27,5 +29,7 @@ export const initAdminRoutes = (app: Application) => {
     saleController,
     debitNoteController,
     creditNoteController,
+    proformaInvoiceController,
+    purchaseOrderController,
   ]);
 };

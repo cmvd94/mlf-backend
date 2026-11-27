@@ -127,6 +127,25 @@ import {
   DeleteCreditNoteUseCase,
 } from "@/application/useCases/admin/CreditNote/CreditNoteDetailsUseCases";
 import { CreditNoteController } from "@/interfaces/controllers/admin/CreditNoteController";
+import { ProformaInvoiceRepository } from "@/infrastructure/repositories/admin/ProformaInvoiceRepository";
+import { CreateProformaInvoiceUseCase } from "@/application/useCases/admin/ProformaInvoice/CreateProformaInvoiceUseCase";
+import { UpdateProformaInvoiceUseCase } from "@/application/useCases/admin/ProformaInvoice/UpdateProformaInvoiceUseCase";
+import { GetProformaInvoiceListUseCase } from "@/application/useCases/admin/ProformaInvoice/GetProformaInvoiceListUseCase";
+import {
+  GetProformaInvoiceByIdUseCase,
+  DeleteProformaInvoiceUseCase,
+} from "@/application/useCases/admin/ProformaInvoice/ProformaInvoiceDetailsUseCases";
+import { GetAvailableStockForProformaInvoiceUseCase } from "@/application/useCases/admin/ProformaInvoice/GetAvailableStockForProformaInvoiceUseCase";
+import { ProformaInvoiceController } from "@/interfaces/controllers/admin/ProformaInvoiceController";
+import { PurchaseOrderRepository } from "@/infrastructure/repositories/admin/PurchaseOrderRepository";
+import { CreatePurchaseOrderUseCase } from "@/application/useCases/admin/PurchaseOrder/CreatePurchaseOrderUseCase";
+import { UpdatePurchaseOrderUseCase } from "@/application/useCases/admin/PurchaseOrder/UpdatePurchaseOrderUseCase";
+import { GetPurchaseOrderListUseCase } from "@/application/useCases/admin/PurchaseOrder/GetPurchaseOrderListUseCase";
+import {
+  GetPurchaseOrderByIdUseCase,
+  DeletePurchaseOrderUseCase,
+} from "@/application/useCases/admin/PurchaseOrder/PurchaseOrderDetailsUseCases";
+import { PurchaseOrderController } from "@/interfaces/controllers/admin/PurchaseOrderController";
 
 export const initAdminDI = () => {
   container.registerSingleton(AdminRepository, AdminRepository);
@@ -147,6 +166,8 @@ export const initAdminDI = () => {
   container.registerSingleton(SaleRepository, SaleRepository);
   container.registerSingleton(DebitNoteRepository, DebitNoteRepository);
   container.registerSingleton(CreditNoteRepository, CreditNoteRepository);
+  container.registerSingleton(ProformaInvoiceRepository, ProformaInvoiceRepository);
+  container.registerSingleton(PurchaseOrderRepository, PurchaseOrderRepository);
 
   container.registerSingleton(CreateUserUseCase, CreateUserUseCase);
   container.registerSingleton(UpdateUserUseCase, UpdateUserUseCase);
@@ -237,6 +258,19 @@ export const initAdminDI = () => {
   container.registerSingleton(GetCreditNoteByIdUseCase, GetCreditNoteByIdUseCase);
   container.registerSingleton(DeleteCreditNoteUseCase, DeleteCreditNoteUseCase);
 
+  container.registerSingleton(CreateProformaInvoiceUseCase, CreateProformaInvoiceUseCase);
+  container.registerSingleton(UpdateProformaInvoiceUseCase, UpdateProformaInvoiceUseCase);
+  container.registerSingleton(GetProformaInvoiceListUseCase, GetProformaInvoiceListUseCase);
+  container.registerSingleton(GetProformaInvoiceByIdUseCase, GetProformaInvoiceByIdUseCase);
+  container.registerSingleton(DeleteProformaInvoiceUseCase, DeleteProformaInvoiceUseCase);
+  container.registerSingleton(GetAvailableStockForProformaInvoiceUseCase, GetAvailableStockForProformaInvoiceUseCase);
+
+  container.registerSingleton(CreatePurchaseOrderUseCase, CreatePurchaseOrderUseCase);
+  container.registerSingleton(UpdatePurchaseOrderUseCase, UpdatePurchaseOrderUseCase);
+  container.registerSingleton(GetPurchaseOrderListUseCase, GetPurchaseOrderListUseCase);
+  container.registerSingleton(GetPurchaseOrderByIdUseCase, GetPurchaseOrderByIdUseCase);
+  container.registerSingleton(DeletePurchaseOrderUseCase, DeletePurchaseOrderUseCase);
+
   container.registerSingleton(CRUDAdminUserController, CRUDAdminUserController);
   container.registerSingleton(AdminStaticDataController, AdminStaticDataController);
   container.registerSingleton(GodownController, GodownController);
@@ -247,4 +281,6 @@ export const initAdminDI = () => {
   container.registerSingleton(SaleController, SaleController);
   container.registerSingleton(DebitNoteController, DebitNoteController);
   container.registerSingleton(CreditNoteController, CreditNoteController);
+  container.registerSingleton(ProformaInvoiceController, ProformaInvoiceController);
+  container.registerSingleton(PurchaseOrderController, PurchaseOrderController);
 };
