@@ -3,7 +3,7 @@ import { z } from "zod";
 export const PurchaseOrderItemSchema = z.object({
   _id: z.string().optional().nullable(),
   itemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Item ID"),
-  godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID"),
+  godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID").optional(),
   companyGodownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Company Godown ID").optional(),
   dcNo: z.string().trim().optional().default(""),
   lotNo: z.string().trim().optional().default(""),
@@ -23,11 +23,18 @@ export const CreatePurchaseOrderRouteSchema = z.object({
         if (!data.companyGodownId && data.godownId) {
           data.companyGodownId = data.godownId;
         }
+        if (Array.isArray(data.items)) {
+          data.items = data.items.map((it: any) => ({
+            ...it,
+            godownId: it.godownId || data.companyGodownId || data.godownId,
+            companyGodownId: it.companyGodownId || data.companyGodownId || data.godownId,
+          }));
+        }
         if ((!data.items || !Array.isArray(data.items) || data.items.length === 0) && data.itemId) {
           data.items = [
             {
               itemId: data.itemId,
-              godownId: data.godownId,
+              godownId: data.godownId || data.companyGodownId,
               companyGodownId: data.companyGodownId,
               dcNo: data.dcNo ?? data.batchNo ?? "",
               lotNo: data.lotNo ?? "",
@@ -67,6 +74,13 @@ export const UpdatePurchaseOrderRouteSchema = z.object({
       if (data && typeof data === "object") {
         if (!data.companyGodownId && data.godownId) {
           data.companyGodownId = data.godownId;
+        }
+        if (Array.isArray(data.items)) {
+          data.items = data.items.map((it: any) => ({
+            ...it,
+            godownId: it.godownId || data.companyGodownId || data.godownId,
+            companyGodownId: it.companyGodownId || data.companyGodownId || data.godownId,
+          }));
         }
         if ((!data.items || !Array.isArray(data.items) || data.items.length === 0) && data.itemId) {
           data.items = [

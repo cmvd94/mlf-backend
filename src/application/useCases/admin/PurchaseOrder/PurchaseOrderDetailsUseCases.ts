@@ -81,6 +81,7 @@ export class GetPurchaseOrderByIdUseCase {
         ];
       }
 
+      po.poNumber = po.purchaseOrderNumber;
       return po;
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.PurchaseOrderUseCase, this.logger);

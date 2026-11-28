@@ -153,7 +153,7 @@ export class UpdatePurchaseOrderUseCase {
 
         for (let i = 0; i < dto.items.length; i++) {
           const itemDto = dto.items[i];
-          const targetGodownId = itemDto.godownId;
+          const targetGodownId = itemDto.godownId || effectiveCompanyGodownId.toString();
           if (!targetGodownId) {
             throw new HttpException(400, "Godown ID is required for each item", ERROR_CODES.VALIDATION_ERROR);
           }
@@ -291,7 +291,9 @@ export class UpdatePurchaseOrderUseCase {
 
       // Note: This operation does NOT affect stock!
       await this.purchaseOrderRepository.updatePurchaseOrder(id, updateData);
-      return await this.purchaseOrderRepository.getPurchaseOrderById(id);
+      const po: any = await this.purchaseOrderRepository.getPurchaseOrderById(id);
+      if (po) po.poNumber = po.purchaseOrderNumber;
+      return po;
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.PurchaseOrderUseCase, this.logger);
     }

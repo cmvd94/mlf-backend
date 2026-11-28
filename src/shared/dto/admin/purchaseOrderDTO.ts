@@ -1,7 +1,7 @@
 export interface CreatePurchaseOrderItemDTO {
   _id?: string;
   itemId: string;
-  godownId: string;
+  godownId?: string;
   companyGodownId?: string;
   dcNo?: string;
   lotNo?: string;

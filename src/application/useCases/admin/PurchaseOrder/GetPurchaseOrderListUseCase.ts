@@ -135,6 +135,7 @@ export class GetPurchaseOrderListUseCase {
         : await this.purchaseOrderRepository.getPurchaseOrderList(query, validPage, limit);
 
       const normalizedPurchaseOrders = purchaseOrders.map((p: any) => {
+        p.poNumber = p.purchaseOrderNumber;
         if ((!p.items || p.items.length === 0) && p.itemId) {
           p.items = [
             {

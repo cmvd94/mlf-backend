@@ -102,28 +102,30 @@ export class CreatePurchaseOrderUseCase {
       let totalBilledQuantity = 0;
 
       for (const itemDto of rawItems) {
-        const targetGodownId = itemDto.godownId;
+        const targetGodownId: string = (itemDto.godownId || companyGodownIdInput) as string;
         if (!targetGodownId) {
           throw new HttpException(400, "Godown ID is required for each item", ERROR_CODES.VALIDATION_ERROR);
         }
 
         // Verify assigned delivered godown for this item
-        const godown = await this.godownRepository.findGodownById(targetGodownId);
-        if (!godown || godown.isDeleted) {
-          throw new HttpException(404, ERROR_MESSAGES.GODOWN_NOT_FOUND, ERROR_CODES.GODOWN_NOT_FOUND);
-        }
-        if (!godown.isActive) {
-          throw new HttpException(400, ERROR_MESSAGES.GODOWN_INACTIVE, ERROR_CODES.GODOWN_INACTIVE);
-        }
-
-        // Hierarchy and regional access scope check for this godown
-        const hasAccess = compareAdminAndGodownLocation(reqAdmin, godown);
-        if (!hasAccess) {
-          throw new HttpException(
-            403,
-            ERROR_MESSAGES.GODOWN_ACCESS_DENIED,
-            ERROR_CODES.GODOWN_ACCESS_DENIED
-          );
+        let godown = companyGodown;
+        if (targetGodownId !== companyGodownIdInput) {
+          const fetchedGodown = await this.godownRepository.findGodownById(targetGodownId);
+          if (!fetchedGodown || fetchedGodown.isDeleted) {
+            throw new HttpException(404, ERROR_MESSAGES.GODOWN_NOT_FOUND, ERROR_CODES.GODOWN_NOT_FOUND);
+          }
+          if (!fetchedGodown.isActive) {
+            throw new HttpException(400, ERROR_MESSAGES.GODOWN_INACTIVE, ERROR_CODES.GODOWN_INACTIVE);
+          }
+          const hasAccess = compareAdminAndGodownLocation(reqAdmin, fetchedGodown);
+          if (!hasAccess) {
+            throw new HttpException(
+              403,
+              ERROR_MESSAGES.GODOWN_ACCESS_DENIED,
+              ERROR_CODES.GODOWN_ACCESS_DENIED
+            );
+          }
+          godown = fetchedGodown;
         }
 
         // Verify item
@@ -198,6 +200,7 @@ export class CreatePurchaseOrderUseCase {
       await this.purchaseOrderRepository.createPurchaseOrder({
         _id: purchaseOrderObjectId,
         purchaseOrderNumber,
+        poNumber: purchaseOrderNumber,
         date: parseVoucherDate(dto.date),
         partyId: generateObjectId(dto.partyId) as any,
         purchaseTypeId: generateObjectId(dto.purchaseTypeId) as any,
