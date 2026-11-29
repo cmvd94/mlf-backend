@@ -1,5 +1,6 @@
 import { injectable } from "tsyringe";
 import { Item, ItemModel } from "@/domain/entities/admin/Item";
+import { GodownStockModel } from "@/domain/entities/admin/GodownStock";
 import {
   ERROR_CODES,
   ERROR_MESSAGES,
@@ -136,13 +137,30 @@ export class ItemRepository {
   }
 
   async getAllActiveItems() {
-    return await ItemModel.find({ isDeleted: false, isActive: true })
-      .populate("itemGroupId")
-      .populate("defaultUomId")
-      .populate("defaultPerId")
-      .populate("hsnCodeId")
-      .sort({ name: 1 })
-      .lean();
+    const [items, stockAggregates] = await Promise.all([
+      ItemModel.find({ isDeleted: false, isActive: true })
+        .populate("itemGroupId")
+        .populate("defaultUomId")
+        .populate("defaultPerId")
+        .populate("hsnCodeId")
+        .sort({ name: 1 })
+        .lean(),
+      GodownStockModel.aggregate([
+        { $match: { isDeleted: false, isActive: true } },
+        { $group: { _id: "$itemId", totalStock: { $sum: "$currentStock" } } },
+      ]),
+    ]);
+
+    const stockMap = new Map(stockAggregates.map((a: any) => [a._id.toString(), a.totalStock]));
+    for (const item of items) {
+      if (stockMap.has(item._id.toString())) {
+        item.currentStock = stockMap.get(item._id.toString())!;
+      } else {
+        item.currentStock = 0;
+      }
+    }
+
+    return items;
   }
 
   /**

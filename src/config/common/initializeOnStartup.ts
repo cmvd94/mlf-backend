@@ -3,6 +3,7 @@ import { Logger } from "winston";
 import { PurchaseModel } from "@/domain/entities/admin/Purchase";
 import { GodownStockModel, StockSourceType } from "@/domain/entities/admin/GodownStock";
 import { GodownModel, GodownType } from "@/domain/entities/admin/Godown";
+import { ItemModel } from "@/domain/entities/admin/Item";
 
 @injectable()
 export class InitializeOnStartup {
@@ -14,7 +15,32 @@ export class InitializeOnStartup {
   public async initialize() {
     this.logger.info("Starting server initialization tasks...");
     await this.backfillPurchaseGodownStocks();
+    await this.reconcileItemStocks();
     this.logger.info("Server initialization tasks completed.");
+  }
+
+  private async reconcileItemStocks() {
+    try {
+      const stockAggregates = await GodownStockModel.aggregate([
+        { $match: { isDeleted: false, isActive: true } },
+        {
+          $group: {
+            _id: "$itemId",
+            totalStock: { $sum: "$currentStock" },
+          },
+        },
+      ]);
+      const stockMap = new Map(stockAggregates.map((a: any) => [a._id.toString(), a.totalStock]));
+      const allItems = await ItemModel.find({ isDeleted: false });
+      for (const item of allItems) {
+        const correctStock = stockMap.get(item._id.toString()) ?? 0;
+        if (item.currentStock !== correctStock) {
+          await ItemModel.updateOne({ _id: item._id }, { $set: { currentStock: correctStock } });
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Could not reconcile item stocks: ${err}`);
+    }
   }
 
   private async backfillPurchaseGodownStocks() {

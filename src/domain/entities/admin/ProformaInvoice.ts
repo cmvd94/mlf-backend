@@ -24,8 +24,8 @@ export class ProformaInvoiceItem {
   @prop({ ref: () => Item, required: true })
   public itemId!: Ref<Item>;
 
-  @prop({ ref: () => "Godown", required: true })
-  public godownId!: Ref<any>;
+  @prop({ ref: () => "Godown", required: false })
+  public godownId?: Ref<any>;
 
   @prop({ ref: () => "Godown", required: false })
   public companyGodownId?: Ref<any>;

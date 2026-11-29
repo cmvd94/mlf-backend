@@ -198,41 +198,40 @@ export class UpdateProformaInvoiceUseCase {
           if (!itemInput.itemId) {
             throw new HttpException(400, "Item ID is required for proforma invoice line", ERROR_CODES.VALIDATION_ERROR);
           }
-          if (!itemInput.godownId) {
-            throw new HttpException(400, "Godown ID is required for proforma invoice line", ERROR_CODES.VALIDATION_ERROR);
-          }
 
-          sourceGodown = await this.godownRepository.findGodownById(itemInput.godownId);
-          if (!sourceGodown || sourceGodown.isDeleted) {
-            throw new HttpException(404, ERROR_MESSAGES.GODOWN_NOT_FOUND, ERROR_CODES.GODOWN_NOT_FOUND);
+          const targetGodownId = itemInput.godownId || primaryCompanyGodownId;
+          if (targetGodownId) {
+            sourceGodown = await this.godownRepository.findGodownById(targetGodownId);
+            if (sourceGodown && !sourceGodown.isDeleted) {
+              const targetCompanyGodownId = itemInput.companyGodownId || primaryCompanyGodownId || sourceGodown._id;
+              ownerCompanyGodown = await this.godownRepository.findGodownById(targetCompanyGodownId);
+            }
           }
-          if (!sourceGodown.isActive) {
-            throw new HttpException(400, ERROR_MESSAGES.GODOWN_INACTIVE, ERROR_CODES.GODOWN_INACTIVE);
-          }
-
-          const targetCompanyGodownId = itemInput.companyGodownId || primaryCompanyGodownId || sourceGodown._id;
-          ownerCompanyGodown = await this.godownRepository.findGodownById(targetCompanyGodownId);
           rawItemId = itemInput.itemId;
           rawUom = itemInput.uomId;
           rawPer = itemInput.perId;
         }
 
-        const canModifyStock = await validateStockModificationAccessWithFetch(
-          reqAdmin,
-          ownerCompanyGodown,
-          this.godownRepository
-        );
-        if (!canModifyStock) {
-          throw new HttpException(
-            403,
-            ERROR_MESSAGES.STOCK_MODIFICATION_DENIED,
-            ERROR_CODES.GODOWN_ACCESS_DENIED
+        if (ownerCompanyGodown) {
+          const canModifyStock = await validateStockModificationAccessWithFetch(
+            reqAdmin,
+            ownerCompanyGodown,
+            this.godownRepository
           );
+          if (!canModifyStock) {
+            throw new HttpException(
+              403,
+              ERROR_MESSAGES.STOCK_MODIFICATION_DENIED,
+              ERROR_CODES.GODOWN_ACCESS_DENIED
+            );
+          }
         }
 
-        const hasSourceAccess = compareAdminAndGodownLocation(reqAdmin, sourceGodown);
-        if (!hasSourceAccess) {
-          throw new HttpException(403, ERROR_MESSAGES.GODOWN_ACCESS_DENIED, ERROR_CODES.GODOWN_ACCESS_DENIED);
+        if (sourceGodown) {
+          const hasSourceAccess = compareAdminAndGodownLocation(reqAdmin, sourceGodown);
+          if (!hasSourceAccess) {
+            throw new HttpException(403, ERROR_MESSAGES.GODOWN_ACCESS_DENIED, ERROR_CODES.GODOWN_ACCESS_DENIED);
+          }
         }
 
         if (!primaryCompanyGodownId && ownerCompanyGodown) {
@@ -302,8 +301,10 @@ export class UpdateProformaInvoiceUseCase {
           _id: generateObjectId(),
           godownStockId: stockDoc ? stockDoc._id : undefined,
           itemId: generateObjectId(itemId),
-          godownId: generateObjectId(sourceGodown._id || sourceGodown),
-          companyGodownId: generateObjectId(ownerCompanyGodown._id || ownerCompanyGodown),
+          godownId: sourceGodown ? generateObjectId(sourceGodown._id || sourceGodown) : undefined,
+          companyGodownId: ownerCompanyGodown
+            ? generateObjectId(ownerCompanyGodown._id || ownerCompanyGodown)
+            : (primaryCompanyGodownId ? generateObjectId(primaryCompanyGodownId) : undefined),
           dcNo,
           lotNo,
           hsnCode: itemHsnCode,
