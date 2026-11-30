@@ -48,4 +48,8 @@ export enum AdminErrorStage {
   DebitNoteController = "DebitNoteController",
   CreditNoteUseCase = "CreditNoteUseCase",
   CreditNoteController = "CreditNoteController",
+  DeliveryChallanUseCase = "DeliveryChallanUseCase",
+  DeliveryChallanController = "DeliveryChallanController",
+  ProcessProgramUseCase = "ProcessProgramUseCase",
+  ProcessProgramController = "ProcessProgramController",
 }

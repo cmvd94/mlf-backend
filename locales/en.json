@@ -93,6 +93,13 @@
     "LIST_FETCHED": "Stock transfers fetched successfully",
     "AVAILABLE_STOCK_FETCHED": "Available stocks fetched successfully"
   },
+  "DELIVERY_CHALLAN": {
+    "CREATED": "Delivery challan created successfully",
+    "UPDATED": "Delivery challan updated successfully",
+    "DELETED": "Delivery challan deleted successfully",
+    "FETCHED": "Delivery challan fetched successfully",
+    "LIST_FETCHED": "Delivery challans fetched successfully"
+  },
   "SALE": {
     "CREATED": "Sale entry recorded successfully and stock updated",
     "UPDATED": "Sale entry updated successfully and stock reconciled",

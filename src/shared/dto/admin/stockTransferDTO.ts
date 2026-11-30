@@ -26,6 +26,7 @@ export interface CreateStockTransferDTO {
   destinationItems: CreateStockTransferDestinationItemDTO[];
   narration?: string;
   isGst?: boolean;
+  generateDc?: boolean;
 }
 
 export interface UpdateStockTransferDTO {
@@ -34,6 +35,7 @@ export interface UpdateStockTransferDTO {
   destinationItems?: CreateStockTransferDestinationItemDTO[];
   narration?: string;
   isGst?: boolean;
+  generateDc?: boolean;
 }
 
 export interface GetStockTransferListQueryDTO {

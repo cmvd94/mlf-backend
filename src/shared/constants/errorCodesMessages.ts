@@ -120,6 +120,11 @@ export const ERROR_CODES = {
   TRANSFER_NUMBER_ALREADY_EXISTS: "TRANSFER_NUMBER_ALREADY_EXISTS",
   INSUFFICIENT_STOCK: "INSUFFICIENT_STOCK",
 
+  // Delivery Challan Specific
+  DELIVERY_CHALLAN_NOT_FOUND: "DELIVERY_CHALLAN_NOT_FOUND",
+  DC_NUMBER_ALREADY_EXISTS: "DC_NUMBER_ALREADY_EXISTS",
+  DELIVERY_CHALLAN_LINKED_TO_STOCK_TRANSFER: "DELIVERY_CHALLAN_LINKED_TO_STOCK_TRANSFER",
+
   // Sales Specific
   SALE_NOT_FOUND: "SALE_NOT_FOUND",
   SALES_NUMBER_ALREADY_EXISTS: "SALES_NUMBER_ALREADY_EXISTS",
@@ -263,6 +268,12 @@ export const ERROR_MESSAGES = {
   STOCK_TRANSFER_NOT_FOUND: "Stock transfer not found",
   TRANSFER_NUMBER_ALREADY_EXISTS: "Transfer number already exists",
   INSUFFICIENT_STOCK: "Insufficient stock available for this operation",
+
+  // Delivery Challan Specific
+  DELIVERY_CHALLAN_NOT_FOUND: "Delivery challan not found",
+  DC_NUMBER_ALREADY_EXISTS: "Delivery challan number already exists",
+  DELIVERY_CHALLAN_CANNOT_EDIT_LINKED: "Delivery challans generated from Stock Transfer cannot be edited directly. Please edit the Stock Transfer instead.",
+  DELIVERY_CHALLAN_CANNOT_DELETE_LINKED: "Delivery challans generated from Stock Transfer cannot be deleted directly. Please delete the Stock Transfer instead.",
 
   // Sales Specific
   SALE_NOT_FOUND: "Sale not found",

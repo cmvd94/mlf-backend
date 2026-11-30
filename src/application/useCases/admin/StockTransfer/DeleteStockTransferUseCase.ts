@@ -4,6 +4,7 @@ import { StockTransferRepository } from "@/infrastructure/repositories/admin/Sto
 import { GodownStockRepository } from "@/infrastructure/repositories/admin/GodownStockRepository";
 import { ItemRepository } from "@/infrastructure/repositories/admin/ItemRepository";
 import { GodownRepository } from "@/infrastructure/repositories/admin/GodownRepository";
+import { DeliveryChallanRepository } from "@/infrastructure/repositories/admin/DeliveryChallanRepository";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { compareAdminAndGodownLocation, validateStockModificationAccessWithFetch } from "@/shared/utils/godownQueryHelper";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
@@ -20,6 +21,7 @@ export class DeleteStockTransferUseCase {
     @inject(GodownStockRepository) private godownStockRepository: GodownStockRepository,
     @inject(ItemRepository) private itemRepository: ItemRepository,
     @inject(GodownRepository) private godownRepository: GodownRepository,
+    @inject(DeliveryChallanRepository) private deliveryChallanRepository: DeliveryChallanRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
@@ -111,6 +113,9 @@ export class DeleteStockTransferUseCase {
 
         // Mark stock transfer deleted
         await this.stockTransferRepository.deleteStockTransfer(id, reqAdmin.userId, session);
+
+        // Soft delete associated DeliveryChallan
+        await this.deliveryChallanRepository.softDeleteByStockTransferId(existingTransfer._id, reqAdmin.userId, session);
       });
 
       return { success: true, message: "Stock transfer deleted successfully and stocks reverted" };

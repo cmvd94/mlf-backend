@@ -139,6 +139,15 @@ export class StockTransfer {
   @prop({ default: false })
   public isGst!: boolean;
 
+  @prop({ ref: () => "ProcessProgram", required: false })
+  public processProgramId?: Ref<any>;
+
+  @prop({ ref: () => "ProcessProgram", required: false })
+  public deliveryChallanId?: Ref<any>;
+
+  @prop({ default: true })
+  public generateDc?: boolean;
+
   @prop({ default: true })
   public isActive!: boolean;
 
