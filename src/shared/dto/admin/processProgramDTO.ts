@@ -30,7 +30,11 @@ export interface KnittingDetailsDTO {
   gstin?: string;
   orderNo?: string;
   fabricType?: string;
+  color?: string;
 }
+
+export type ProcessDetailsDTO = KnittingDetailsDTO;
+export type JobworkDetailsDTO = KnittingDetailsDTO;
 
 export interface ProcessProgramItemDTO {
   itemId?: string;

@@ -29,7 +29,10 @@ export const KnittingDetailsSchema = z.object({
   gstin: z.string().trim().optional().default(""),
   orderNo: z.string().trim().optional().default(""),
   fabricType: z.string().trim().optional().default(""),
+  color: z.string().trim().optional().default(""),
 });
+
+export const ProcessDetailsSchema = KnittingDetailsSchema;
 
 export const ProcessProgramItemSchema = z.object({
   itemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Item ID").optional().nullable(),

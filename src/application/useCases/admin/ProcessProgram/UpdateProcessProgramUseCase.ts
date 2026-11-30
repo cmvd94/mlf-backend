@@ -127,15 +127,22 @@ export class UpdateProcessProgramUseCase {
           }
         }
 
+        const effectiveType = dto.type || existing.type;
+        const defaultUnitName =
+          effectiveType === ProcessProgramType.DYEING_PROGRAM
+            ? "Dyeing Unit"
+            : "Knitting Unit";
+
         updateData.knittingDetails = {
           godownId: dto.knittingDetails.godownId ? generateObjectId(dto.knittingDetails.godownId) : undefined,
           partyId: dto.knittingDetails.partyId ? generateObjectId(dto.knittingDetails.partyId) : undefined,
-          knitterName: knitterName || "Knitting Unit",
+          knitterName: knitterName || defaultUnitName,
           address: unitAddress,
           phone: unitPhone,
           gstin: unitGstin,
           orderNo: dto.knittingDetails.orderNo?.trim() || "",
           fabricType: dto.knittingDetails.fabricType?.trim() || "",
+          color: dto.knittingDetails.color?.trim() || "",
         };
       }
 
@@ -152,7 +159,10 @@ export class UpdateProcessProgramUseCase {
 
       if (dto.items !== undefined) {
         const targetType = dto.type || existing.type;
-        if (targetType !== ProcessProgramType.KNITTING_PROGRAM && dto.items.length === 0) {
+        const isProcess =
+          targetType === ProcessProgramType.KNITTING_PROGRAM ||
+          targetType === ProcessProgramType.DYEING_PROGRAM;
+        if (!isProcess && dto.items.length === 0) {
           throw new HttpException(400, "At least one item is required for Delivery Challan", ERROR_CODES.VALIDATION_ERROR);
         }
         let totalQuantity = 0;

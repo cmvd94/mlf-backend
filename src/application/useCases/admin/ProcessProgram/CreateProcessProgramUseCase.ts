@@ -71,9 +71,13 @@ export class CreateProcessProgramUseCase {
         }
       }
 
-      // Knitting Details setup if Knitting Program
+      // Process / Knitting / Dyeing Details setup
+      const isProcessProgram =
+        programType === ProcessProgramType.KNITTING_PROGRAM ||
+        programType === ProcessProgramType.DYEING_PROGRAM;
+
       let knittingDetailsObj: any = undefined;
-      if (dto.knittingDetails || programType === ProcessProgramType.KNITTING_PROGRAM) {
+      if (dto.knittingDetails || isProcessProgram) {
         let knitterName = dto.knittingDetails?.knitterName?.trim() || "";
         let unitAddress = dto.knittingDetails?.address?.trim() || "";
         let unitPhone = dto.knittingDetails?.phone?.trim() || "";
@@ -89,24 +93,36 @@ export class CreateProcessProgramUseCase {
           }
         }
 
+        const defaultUnitName =
+          programType === ProcessProgramType.DYEING_PROGRAM
+            ? "Dyeing Unit"
+            : "Knitting Unit";
+
         knittingDetailsObj = {
           godownId: dto.knittingDetails?.godownId ? generateObjectId(dto.knittingDetails.godownId) : undefined,
           partyId: dto.knittingDetails?.partyId ? generateObjectId(dto.knittingDetails.partyId) : undefined,
-          knitterName: knitterName || "Knitting Unit",
+          knitterName: knitterName || defaultUnitName,
           address: unitAddress,
           phone: unitPhone,
           gstin: unitGstin,
           orderNo: dto.knittingDetails?.orderNo?.trim() || "",
           fabricType: dto.knittingDetails?.fabricType?.trim() || "",
+          color: dto.knittingDetails?.color?.trim() || "",
         };
       }
 
       // Sequential program / DC number
       let programNumber = (dto.programNumber || dto.dcNumber || "").trim();
       if (!programNumber) {
-        const isKnitting = programType === ProcessProgramType.KNITTING_PROGRAM;
-        const counterKey = isKnitting ? "KNITTING_PROGRAM_NUMBER" : "DELIVERY_CHALLAN_NUMBER";
-        const prefix = isKnitting ? "KP" : "DC";
+        let counterKey = "DELIVERY_CHALLAN_NUMBER";
+        let prefix = "DC";
+        if (programType === ProcessProgramType.KNITTING_PROGRAM) {
+          counterKey = "KNITTING_PROGRAM_NUMBER";
+          prefix = "KP";
+        } else if (programType === ProcessProgramType.DYEING_PROGRAM) {
+          counterKey = "DYEING_PROGRAM_NUMBER";
+          prefix = "DP";
+        }
         const seq = await this.counterRepository.getNextSequence(counterKey, this.logger);
         programNumber = `${prefix}_${seq.toString().padStart(4, "0")}`;
       }
@@ -115,7 +131,7 @@ export class CreateProcessProgramUseCase {
       let totalUomQuantity = 0;
 
       const itemsList = dto.items || [];
-      if (programType !== ProcessProgramType.KNITTING_PROGRAM && itemsList.length === 0) {
+      if (!isProcessProgram && itemsList.length === 0) {
         throw new HttpException(400, "At least one item is required for Delivery Challan", ERROR_CODES.VALIDATION_ERROR);
       }
 
@@ -181,7 +197,7 @@ export class CreateProcessProgramUseCase {
         consignor: {
           godownId: dto.consignor?.godownId ? generateObjectId(dto.consignor.godownId) : undefined,
           partyId: dto.consignor?.partyId ? generateObjectId(dto.consignor.partyId) : undefined,
-          name: consignorName || (programType === ProcessProgramType.KNITTING_PROGRAM ? "" : "Consignor"),
+          name: consignorName || (isProcessProgram ? "" : "Consignor"),
           address: consignorAddress,
           state: consignorState,
           gstin: consignorGstin,
@@ -190,7 +206,7 @@ export class CreateProcessProgramUseCase {
         consignee: {
           godownId: dto.consignee?.godownId ? generateObjectId(dto.consignee.godownId) : undefined,
           partyId: dto.consignee?.partyId ? generateObjectId(dto.consignee.partyId) : undefined,
-          name: consigneeName || (programType === ProcessProgramType.KNITTING_PROGRAM ? "" : "Consignee"),
+          name: consigneeName || (isProcessProgram ? "" : "Consignee"),
           address: consigneeAddress,
           state: consigneeState,
           gstin: consigneeGstin,

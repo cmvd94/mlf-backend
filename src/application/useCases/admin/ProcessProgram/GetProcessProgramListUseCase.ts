@@ -101,6 +101,7 @@ export class GetProcessProgramListUseCase {
             { "knittingDetails.knitterName": regex },
             { "knittingDetails.orderNo": regex },
             { "knittingDetails.fabricType": regex },
+            { "knittingDetails.color": regex },
             { "items.itemName": regex },
           ],
         });

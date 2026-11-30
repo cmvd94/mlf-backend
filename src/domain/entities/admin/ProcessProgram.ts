@@ -17,6 +17,7 @@ export enum ProcessProgramType {
   DELIVERY_CHALLAN = "DELIVERY_CHALLAN",
   KNITTING_PROGRAM = "KNITTING_PROGRAM",
   KNITTING_CHARGE = "KNITTING_PROGRAM", // alias for backward compatibility
+  DYEING_PROGRAM = "DYEING_PROGRAM",
 }
 
 export class ProcessProgramPartyInfo {
@@ -89,7 +90,13 @@ export class KnittingDetails {
 
   @prop({ type: String, trim: true, default: "" })
   public fabricType?: string;
+
+  @prop({ type: String, trim: true, default: "" })
+  public color?: string;
 }
+
+export type ProcessProgramDetails = KnittingDetails;
+export type JobworkProgramDetails = KnittingDetails;
 
 export class ProcessProgramItem {
   @prop({ auto: true })
