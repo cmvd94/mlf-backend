@@ -7,6 +7,8 @@ import { GodownRepository } from "@/infrastructure/repositories/admin/GodownRepo
 import { UomRepository } from "@/infrastructure/repositories/admin/UomRepository";
 import { PerUnitRepository } from "@/infrastructure/repositories/admin/PerUnitRepository";
 import { CounterRepository } from "@/infrastructure/repositories/common/CounterRepository";
+import { DeliveryChallanRepository } from "@/infrastructure/repositories/admin/DeliveryChallanRepository";
+import { ProcessProgramType } from "@/domain/entities/admin/ProcessProgram";
 import { CreateStockTransferDTO } from "@/shared/dto/admin/stockTransferDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
@@ -30,6 +32,7 @@ export class CreateStockTransferUseCase {
     @inject(UomRepository) private uomRepository: UomRepository,
     @inject(PerUnitRepository) private perUnitRepository: PerUnitRepository,
     @inject(CounterRepository) private counterRepository: CounterRepository,
+    @inject(DeliveryChallanRepository) private deliveryChallanRepository: DeliveryChallanRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
@@ -213,7 +216,10 @@ export class CreateStockTransferUseCase {
 
         preparedDestItems.push({
           destGodownId: destGodown._id,
+          destGodownDoc: destGodown,
           destItemId: destItem._id,
+          destItemName: destItem.name,
+          destItemHsn: destItem.hsnCode || "",
           dcNo: newDcNo,
           lotNo: newLotNo,
           destQty,
@@ -223,6 +229,8 @@ export class CreateStockTransferUseCase {
           rate: destRate,
         });
       }
+
+      const shouldGenerateDc = dto.generateDc !== false;
 
       // 3. Atomically execute all inventory adjustments and transfer creation inside a transaction
       await withTransaction(async (session: ClientSession) => {
@@ -315,6 +323,95 @@ export class CreateStockTransferUseCase {
         const seq = await this.counterRepository.getNextSequence("STOCK_TRANSFER_NUMBER", this.logger, session);
         const transferNumber = `ST_${seq.toString().padStart(4, "0")}`;
 
+        let deliveryChallanId: any = undefined;
+
+        // If generateDc is true, generate DeliveryChallan document
+        if (shouldGenerateDc) {
+          const sourceGodownDoc = await this.godownRepository.findGodownById(preparedSourceItems[0].sourceGodownId);
+          const primaryDest = preparedDestItems[0];
+          const destGodownDoc = primaryDest.destGodownDoc || await this.godownRepository.findGodownById(primaryDest.destGodownId);
+
+          let dcNumber = (primaryDest.dcNo || "").trim();
+          if (!dcNumber) {
+            const dcSeq = await this.counterRepository.getNextSequence("DELIVERY_CHALLAN_NUMBER", this.logger, session);
+            dcNumber = `DC_${dcSeq.toString().padStart(4, "0")}`;
+          }
+
+          let totalDcQuantity = 0;
+          let totalDcUomQuantity = 0;
+          const dcItems: any[] = [];
+
+          for (const dest of preparedDestItems) {
+            totalDcQuantity += dest.destQty;
+            if (dest.uomQuantity > 0) totalDcUomQuantity += dest.uomQuantity;
+
+            let uomSymbol = "";
+            if (dest.uomId) {
+              const uomDoc: any = await this.uomRepository.getUomById(dest.uomId);
+              if (uomDoc) uomSymbol = uomDoc.symbol || uomDoc.name || "";
+            }
+
+            let perSymbol = "";
+            if (dest.perId) {
+              const perDoc: any = await this.perUnitRepository.getPerUnitById(dest.perId);
+              if (perDoc) perSymbol = perDoc.symbol || perDoc.name || "";
+            }
+
+            dcItems.push({
+              itemId: dest.destItemId,
+              itemName: dest.destItemName || "Item",
+              hsnCode: dest.destItemHsn || "",
+              uomId: dest.uomId ? generateObjectId(dest.uomId) : undefined,
+              uomSymbol,
+              uomQuantity: dest.uomQuantity,
+              quantity: dest.destQty,
+              rate: dest.rate,
+              perId: dest.perId ? generateObjectId(dest.perId) : undefined,
+              perSymbol,
+              amount: dest.destQty * dest.rate,
+            });
+          }
+
+          const challanObjectId = generateObjectId();
+          await this.deliveryChallanRepository.createDeliveryChallan(
+            {
+              _id: challanObjectId,
+              type: ProcessProgramType.DELIVERY_CHALLAN,
+              programNumber: dcNumber,
+              dcNumber,
+              date: parseVoucherDate(dto.date),
+              isGst: Boolean(dto.isGst),
+              stockTransferId: transferObjectId,
+              consignor: {
+                godownId: generateObjectId(preparedSourceItems[0].sourceGodownId),
+                name: sourceGodownDoc?.name || "Source Godown",
+                address: sourceGodownDoc?.address || "",
+                state: sourceGodownDoc?.state || "TAMILNADU",
+                gstin: sourceGodownDoc?.gstin || "",
+                phone: sourceGodownDoc?.phoneNumber || "",
+              },
+              consignee: {
+                godownId: generateObjectId(primaryDest.destGodownId),
+                name: destGodownDoc?.name || "Destination Godown",
+                address: destGodownDoc?.address || "",
+                state: destGodownDoc?.state || "TAMILNADU",
+                gstin: destGodownDoc?.gstin || "",
+                phone: destGodownDoc?.phoneNumber || "",
+              },
+              items: dcItems,
+              totalQuantity: totalDcQuantity,
+              totalUomQuantity: totalDcUomQuantity,
+              narration: dto.narration?.trim() || "",
+              vehicleNo: "",
+              isActive: true,
+              createdBy: generateObjectId(reqAdmin.userId) as any,
+            },
+            session
+          );
+
+          deliveryChallanId = challanObjectId;
+        }
+
         // Create StockTransfer voucher (quantity-only for stock transfers)
         await this.stockTransferRepository.createStockTransfer(
           {
@@ -326,6 +423,10 @@ export class CreateStockTransferUseCase {
             totalSourceQuantity,
             totalDestinationQuantity,
             narration: dto.narration?.trim() || "",
+            isGst: Boolean(dto.isGst),
+            deliveryChallanId,
+            processProgramId: deliveryChallanId,
+            generateDc: shouldGenerateDc,
             isActive: true,
             createdBy: generateObjectId(reqAdmin.userId) as any,
           },

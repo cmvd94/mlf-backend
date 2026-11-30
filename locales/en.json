@@ -61,6 +61,11 @@
     "ITEM_DELETED": "Item deleted successfully",
     "ITEM_FETCHED": "Item fetched successfully",
     "ITEM_LIST_FETCHED": "Item list fetched successfully",
+    "HSN_CODE_CREATED": "HSN code created successfully",
+    "HSN_CODE_UPDATED": "HSN code updated successfully",
+    "HSN_CODE_DELETED": "HSN code deleted successfully",
+    "HSN_CODE_FETCHED": "HSN code fetched successfully",
+    "HSN_CODE_LIST_FETCHED": "HSN code list fetched successfully",
     "MASTERS_FETCHED": "Account and inventory masters fetched successfully"
   },
   "PURCHASE": {
@@ -69,6 +74,13 @@
     "DELETED": "Purchase entry deleted successfully and stock reverted",
     "FETCHED": "Purchase entry fetched successfully",
     "LIST_FETCHED": "Purchase list fetched successfully"
+  },
+  "PURCHASE_ORDER": {
+    "CREATED": "Purchase order created successfully",
+    "UPDATED": "Purchase order updated successfully",
+    "DELETED": "Purchase order deleted successfully",
+    "FETCHED": "Purchase order fetched successfully",
+    "LIST_FETCHED": "Purchase order list fetched successfully"
   },
   "STOCK_SUMMARY": {
     "FETCHED": "Stock summary fetched successfully"
@@ -81,6 +93,13 @@
     "LIST_FETCHED": "Stock transfers fetched successfully",
     "AVAILABLE_STOCK_FETCHED": "Available stocks fetched successfully"
   },
+  "DELIVERY_CHALLAN": {
+    "CREATED": "Delivery challan created successfully",
+    "UPDATED": "Delivery challan updated successfully",
+    "DELETED": "Delivery challan deleted successfully",
+    "FETCHED": "Delivery challan fetched successfully",
+    "LIST_FETCHED": "Delivery challans fetched successfully"
+  },
   "SALE": {
     "CREATED": "Sale entry recorded successfully and stock updated",
     "UPDATED": "Sale entry updated successfully and stock reconciled",
@@ -88,6 +107,14 @@
     "FETCHED": "Sale entry fetched successfully",
     "LIST_FETCHED": "Sales list fetched successfully",
     "AVAILABLE_STOCK_FETCHED": "Available stocks for sale fetched successfully"
+  },
+  "PROFORMA_INVOICE": {
+    "CREATED": "Proforma invoice created successfully",
+    "UPDATED": "Proforma invoice updated successfully",
+    "DELETED": "Proforma invoice deleted successfully",
+    "FETCHED": "Proforma invoice fetched successfully",
+    "LIST_FETCHED": "Proforma invoice list fetched successfully",
+    "AVAILABLE_STOCK_FETCHED": "Available stocks for proforma invoice fetched successfully"
   },
   "DEBIT_NOTE": {
     "CREATED": "Debit note recorded successfully and stock updated",

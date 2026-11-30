@@ -9,9 +9,13 @@ import {
   purchaseController,
   stockSummaryController,
   stockTransferController,
+  deliveryChallanController,
+  processProgramController,
   saleController,
   debitNoteController,
   creditNoteController,
+  proformaInvoiceController,
+  purchaseOrderController,
 } from "./di/initResolveDependencies";
 
 export const initAdminRoutes = (app: Application) => {
@@ -24,8 +28,12 @@ export const initAdminRoutes = (app: Application) => {
     purchaseController,
     stockSummaryController,
     stockTransferController,
+    deliveryChallanController,
+    processProgramController,
     saleController,
     debitNoteController,
     creditNoteController,
+    proformaInvoiceController,
+    purchaseOrderController,
   ]);
 };

@@ -4,6 +4,11 @@ import { StockTransferRepository } from "@/infrastructure/repositories/admin/Sto
 import { GodownStockRepository } from "@/infrastructure/repositories/admin/GodownStockRepository";
 import { ItemRepository } from "@/infrastructure/repositories/admin/ItemRepository";
 import { GodownRepository } from "@/infrastructure/repositories/admin/GodownRepository";
+import { UomRepository } from "@/infrastructure/repositories/admin/UomRepository";
+import { PerUnitRepository } from "@/infrastructure/repositories/admin/PerUnitRepository";
+import { CounterRepository } from "@/infrastructure/repositories/common/CounterRepository";
+import { DeliveryChallanRepository } from "@/infrastructure/repositories/admin/DeliveryChallanRepository";
+import { ProcessProgramType } from "@/domain/entities/admin/ProcessProgram";
 import { UpdateStockTransferDTO } from "@/shared/dto/admin/stockTransferDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
@@ -12,7 +17,7 @@ import { parseVoucherDate } from "@/shared/utils/formatUtils";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
 import { withTransaction } from "@/shared/utils/withTransaction";
-import { ClientSession } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import { StockSourceType } from "@/domain/entities/admin/GodownStock";
 import HttpException from "@/shared/exceptions/HttpException";
 import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
@@ -24,6 +29,10 @@ export class UpdateStockTransferUseCase {
     @inject(GodownStockRepository) private godownStockRepository: GodownStockRepository,
     @inject(ItemRepository) private itemRepository: ItemRepository,
     @inject(GodownRepository) private godownRepository: GodownRepository,
+    @inject(UomRepository) private uomRepository: UomRepository,
+    @inject(PerUnitRepository) private perUnitRepository: PerUnitRepository,
+    @inject(CounterRepository) private counterRepository: CounterRepository,
+    @inject(DeliveryChallanRepository) private deliveryChallanRepository: DeliveryChallanRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
@@ -73,18 +82,45 @@ export class UpdateStockTransferUseCase {
       const hasItemUpdates = dto.sourceItems !== undefined || dto.destinationItems !== undefined;
 
       if (!hasItemUpdates) {
-        // Only metadata update (date, narration)
-        const updateFields: any = {
-          updatedBy: generateObjectId(reqAdmin.userId),
-        };
-        if (dto.date) {
-          updateFields.date = parseVoucherDate(dto.date);
-        }
-        if (dto.narration !== undefined) {
-          updateFields.narration = dto.narration.trim();
-        }
+        // Only metadata update (date, narration, isGst, generateDc)
+        await withTransaction(async (session: ClientSession) => {
+          const updateFields: any = {
+            updatedBy: generateObjectId(reqAdmin.userId),
+          };
+          if (dto.date) {
+            updateFields.date = parseVoucherDate(dto.date);
+          }
+          if (dto.narration !== undefined) {
+            updateFields.narration = dto.narration.trim();
+          }
+          if (dto.isGst !== undefined) {
+            updateFields.isGst = dto.isGst;
+          }
+          if (dto.generateDc !== undefined) {
+            updateFields.generateDc = dto.generateDc;
+          }
 
-        await this.stockTransferRepository.updateStockTransfer(id, updateFields);
+          const linkedDc: any = await this.deliveryChallanRepository.findByStockTransferId(existingTransfer._id, session);
+
+          if (dto.generateDc === false) {
+            if (linkedDc) {
+              await this.deliveryChallanRepository.deleteDeliveryChallan(linkedDc._id, reqAdmin.userId, session);
+            }
+            updateFields.deliveryChallanId = null;
+          } else if (linkedDc) {
+            const dcUpdateData: any = {
+              updatedBy: generateObjectId(reqAdmin.userId),
+            };
+            if (dto.date) dcUpdateData.date = parseVoucherDate(dto.date);
+            if (dto.narration !== undefined) dcUpdateData.narration = dto.narration.trim();
+            if (dto.isGst !== undefined) dcUpdateData.isGst = dto.isGst;
+
+            await this.deliveryChallanRepository.updateDeliveryChallan(linkedDc._id, dcUpdateData, session);
+          }
+
+          await this.stockTransferRepository.updateStockTransfer(id, updateFields, session);
+        });
+
         return await this.stockTransferRepository.getStockTransferById(id);
       }
 
@@ -180,7 +216,7 @@ export class UpdateStockTransferUseCase {
           if (reqUomQty <= 0) {
             throw new HttpException(400, "Source UOM quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
           }
-          if (availableUomStock > 0 && reqUomQty > availableUomStock) {
+          if (stockDoc.uomId && reqUomQty > availableUomStock) {
             throw new HttpException(
               400,
               `Insufficient UOM quantity for DC '${srcDcNo || "N/A"}'. Available: ${availableUomStock}, Requested: ${reqUomQty}`,
@@ -264,7 +300,10 @@ export class UpdateStockTransferUseCase {
 
         preparedDestItems.push({
           destGodownId: destGodown._id,
+          destGodownDoc: destGodown,
           destItemId: destItem._id,
+          destItemName: destItem.name,
+          destItemHsn: destItem.hsnCode || "",
           dcNo: newDcNo,
           lotNo: newLotNo,
           destQty,
@@ -378,7 +417,120 @@ export class UpdateStockTransferUseCase {
           });
         }
 
-        // E. Update StockTransfer voucher document
+        // E. Sync or Update linked DeliveryChallan
+        const linkedDc: any = await this.deliveryChallanRepository.findByStockTransferId(existingTransfer._id, session);
+        let deliveryChallanId: Types.ObjectId | null | undefined = existingTransfer.deliveryChallanId;
+
+        const shouldGenerateDc = dto.generateDc !== undefined
+          ? dto.generateDc
+          : (existingTransfer.generateDc !== false && !!linkedDc);
+
+        if (dto.generateDc === false) {
+          if (linkedDc) {
+            await this.deliveryChallanRepository.deleteDeliveryChallan(linkedDc._id, reqAdmin.userId, session);
+          }
+          deliveryChallanId = null;
+        } else if (shouldGenerateDc) {
+          const sourceGodownDoc = await this.godownRepository.findGodownById(preparedSourceItems[0].sourceGodownId);
+          const primaryDest = preparedDestItems[0];
+          const destGodownDoc = primaryDest.destGodownDoc;
+
+          let dcNumber = primaryDest.dcNo;
+          if (!dcNumber) {
+            if (linkedDc?.dcNumber) {
+              dcNumber = linkedDc.dcNumber;
+            } else {
+              const counter = await this.counterRepository.getNextSequence("DELIVERY_CHALLAN_NUMBER", this.logger, session);
+              dcNumber = `DC_${counter.toString().padStart(4, "0")}`;
+            }
+          }
+
+          let totalDcQuantity = 0;
+          let totalDcUomQuantity = 0;
+          const dcItems: any[] = [];
+
+          for (const dest of preparedDestItems) {
+            totalDcQuantity += dest.destQty;
+            if (dest.uomQuantity > 0) totalDcUomQuantity += dest.uomQuantity;
+
+            let uomSymbol = "";
+            if (dest.uomId) {
+              const uomDoc: any = await this.uomRepository.getUomById(dest.uomId);
+              if (uomDoc) uomSymbol = uomDoc.symbol || uomDoc.name || "";
+            }
+
+            let perSymbol = "";
+            if (dest.perId) {
+              const perDoc: any = await this.perUnitRepository.getPerUnitById(dest.perId);
+              if (perDoc) perSymbol = perDoc.symbol || perDoc.name || "";
+            }
+
+            dcItems.push({
+              itemId: dest.destItemId,
+              itemName: dest.destItemName || "Item",
+              hsnCode: dest.destItemHsn || "",
+              uomId: dest.uomId ? generateObjectId(dest.uomId) : undefined,
+              uomSymbol,
+              uomQuantity: dest.uomQuantity,
+              quantity: dest.destQty,
+              rate: dest.rate,
+              perId: dest.perId ? generateObjectId(dest.perId) : undefined,
+              perSymbol,
+              amount: dest.destQty * dest.rate,
+              destinationBatchNo: dest.dcNo,
+            });
+          }
+
+          const dcData: any = {
+            type: ProcessProgramType.DELIVERY_CHALLAN,
+            programNumber: dcNumber,
+            dcNumber,
+            date: dto.date ? parseVoucherDate(dto.date) : existingTransfer.date,
+            isGst: dto.isGst !== undefined ? dto.isGst : (existingTransfer.isGst ?? false),
+            consignor: {
+              godownId: generateObjectId(preparedSourceItems[0].sourceGodownId),
+              name: sourceGodownDoc?.name || "Source Godown",
+              address: sourceGodownDoc?.address || "",
+              state: sourceGodownDoc?.state || "TAMILNADU",
+              gstin: sourceGodownDoc?.gstin || "",
+              phone: sourceGodownDoc?.phoneNumber || "",
+            },
+            consignee: {
+              godownId: generateObjectId(primaryDest.destGodownId),
+              name: destGodownDoc?.name || "Destination Godown",
+              address: destGodownDoc?.address || "",
+              state: destGodownDoc?.state || "TAMILNADU",
+              gstin: destGodownDoc?.gstin || "",
+              phone: destGodownDoc?.phoneNumber || "",
+            },
+            items: dcItems,
+            totalQuantity: totalDcQuantity,
+            totalUomQuantity: totalDcUomQuantity,
+            narration: dto.narration !== undefined ? dto.narration.trim() : existingTransfer.narration,
+            updatedBy: generateObjectId(reqAdmin.userId),
+          };
+
+          if (linkedDc) {
+            await this.deliveryChallanRepository.updateDeliveryChallan(linkedDc._id, dcData, session);
+            deliveryChallanId = linkedDc._id;
+          } else {
+            const challanObjectId = generateObjectId();
+            await this.deliveryChallanRepository.createDeliveryChallan(
+              {
+                _id: challanObjectId,
+                ...dcData,
+                stockTransferId: existingTransfer._id,
+                vehicleNo: "",
+                isActive: true,
+                createdBy: generateObjectId(reqAdmin.userId) as any,
+              },
+              session
+            );
+            deliveryChallanId = challanObjectId;
+          }
+        }
+
+        // F. Update StockTransfer voucher document
         const updateData: any = {
           date: dto.date ? parseVoucherDate(dto.date) : existingTransfer.date,
           sourceItems: calculatedSourceItems,
@@ -386,6 +538,10 @@ export class UpdateStockTransferUseCase {
           totalSourceQuantity,
           totalDestinationQuantity,
           narration: dto.narration !== undefined ? dto.narration.trim() : existingTransfer.narration,
+          isGst: dto.isGst !== undefined ? dto.isGst : (existingTransfer.isGst ?? false),
+          generateDc: shouldGenerateDc,
+          deliveryChallanId,
+          processProgramId: deliveryChallanId,
           updatedBy: generateObjectId(reqAdmin.userId),
         };
 

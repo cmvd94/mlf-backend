@@ -108,6 +108,8 @@ export const ERROR_CODES = {
   ITEM_NOT_FOUND: "ITEM_NOT_FOUND",
   ITEM_NAME_ALREADY_EXISTS: "ITEM_NAME_ALREADY_EXISTS",
   ITEM_CODE_ALREADY_EXISTS: "ITEM_CODE_ALREADY_EXISTS",
+  HSN_CODE_NOT_FOUND: "HSN_CODE_NOT_FOUND",
+  HSN_CODE_ALREADY_EXISTS: "HSN_CODE_ALREADY_EXISTS",
 
   // Purchase Specific
   PURCHASE_NOT_FOUND: "PURCHASE_NOT_FOUND",
@@ -118,9 +120,22 @@ export const ERROR_CODES = {
   TRANSFER_NUMBER_ALREADY_EXISTS: "TRANSFER_NUMBER_ALREADY_EXISTS",
   INSUFFICIENT_STOCK: "INSUFFICIENT_STOCK",
 
+  // Delivery Challan Specific
+  DELIVERY_CHALLAN_NOT_FOUND: "DELIVERY_CHALLAN_NOT_FOUND",
+  DC_NUMBER_ALREADY_EXISTS: "DC_NUMBER_ALREADY_EXISTS",
+  DELIVERY_CHALLAN_LINKED_TO_STOCK_TRANSFER: "DELIVERY_CHALLAN_LINKED_TO_STOCK_TRANSFER",
+
   // Sales Specific
   SALE_NOT_FOUND: "SALE_NOT_FOUND",
   SALES_NUMBER_ALREADY_EXISTS: "SALES_NUMBER_ALREADY_EXISTS",
+
+  // Proforma Invoice Specific
+  PROFORMA_INVOICE_NOT_FOUND: "PROFORMA_INVOICE_NOT_FOUND",
+  PROFORMA_INVOICE_NUMBER_ALREADY_EXISTS: "PROFORMA_INVOICE_NUMBER_ALREADY_EXISTS",
+
+  // Purchase Order Specific
+  PURCHASE_ORDER_NOT_FOUND: "PURCHASE_ORDER_NOT_FOUND",
+  PURCHASE_ORDER_NUMBER_ALREADY_EXISTS: "PURCHASE_ORDER_NUMBER_ALREADY_EXISTS",
 
   // Debit Note Specific
   DEBIT_NOTE_NOT_FOUND: "DEBIT_NOTE_NOT_FOUND",
@@ -242,6 +257,8 @@ export const ERROR_MESSAGES = {
   ITEM_NOT_FOUND: "Item not found",
   ITEM_NAME_ALREADY_EXISTS: "Item with this name already exists",
   ITEM_CODE_ALREADY_EXISTS: "Item code already exists",
+  HSN_CODE_NOT_FOUND: "HSN code not found",
+  HSN_CODE_ALREADY_EXISTS: "HSN code already exists",
 
   // Purchase Specific
   PURCHASE_NOT_FOUND: "Purchase not found",
@@ -252,9 +269,23 @@ export const ERROR_MESSAGES = {
   TRANSFER_NUMBER_ALREADY_EXISTS: "Transfer number already exists",
   INSUFFICIENT_STOCK: "Insufficient stock available for this operation",
 
+  // Delivery Challan Specific
+  DELIVERY_CHALLAN_NOT_FOUND: "Delivery challan not found",
+  DC_NUMBER_ALREADY_EXISTS: "Delivery challan number already exists",
+  DELIVERY_CHALLAN_CANNOT_EDIT_LINKED: "Delivery challans generated from Stock Transfer cannot be edited directly. Please edit the Stock Transfer instead.",
+  DELIVERY_CHALLAN_CANNOT_DELETE_LINKED: "Delivery challans generated from Stock Transfer cannot be deleted directly. Please delete the Stock Transfer instead.",
+
   // Sales Specific
   SALE_NOT_FOUND: "Sale not found",
   SALES_NUMBER_ALREADY_EXISTS: "Sales number already exists",
+
+  // Proforma Invoice Specific
+  PROFORMA_INVOICE_NOT_FOUND: "Proforma invoice not found",
+  PROFORMA_INVOICE_NUMBER_ALREADY_EXISTS: "Proforma invoice number already exists",
+
+  // Purchase Order Specific
+  PURCHASE_ORDER_NOT_FOUND: "Purchase order not found",
+  PURCHASE_ORDER_NUMBER_ALREADY_EXISTS: "Purchase order number already exists",
 
   // Debit Note Specific
   DEBIT_NOTE_NOT_FOUND: "Debit note not found",
