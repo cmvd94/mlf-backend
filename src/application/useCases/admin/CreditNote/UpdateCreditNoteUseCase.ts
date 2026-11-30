@@ -185,14 +185,15 @@ export class UpdateCreditNoteUseCase {
         }
 
         const multiplier = perUnit.multiplier && perUnit.multiplier > 0 ? perUnit.multiplier : 1;
-        const itemAmount = Number(((itemDto.billedQuantity * itemDto.rate) / multiplier).toFixed(2));
-        const actualQty = Number(itemDto.actualQuantity);
-        const billedQty = Number(itemDto.billedQuantity);
-        const uomQty = Number(itemDto.uomQuantity || actualQty || 1);
+        const actualQty = Number(Number(itemDto.actualQuantity).toFixed(3));
+        const billedQty = Number(Number(itemDto.billedQuantity).toFixed(3));
+        const rate = Number(Number(itemDto.rate).toFixed(2));
+        const itemAmount = Number(((billedQty * rate) / multiplier).toFixed(2));
+        const uomQty = Number(Number(itemDto.uomQuantity || actualQty || 1).toFixed(3));
 
-        subTotal += itemAmount;
-        totalActualQuantity += actualQty;
-        totalBilledQuantity += billedQty;
+        subTotal = Number((subTotal + itemAmount).toFixed(2));
+        totalActualQuantity = Number((totalActualQuantity + actualQty).toFixed(3));
+        totalBilledQuantity = Number((totalBilledQuantity + billedQty).toFixed(3));
 
         calculatedItems.push({
           _id: itemDto._id ? generateObjectId(itemDto._id) : generateObjectId(),
@@ -255,8 +256,8 @@ export class UpdateCreditNoteUseCase {
           const stockId = calcIt.godownStockId ? calcIt.godownStockId.toString() : null;
           if (stockId && existingStockMap.has(stockId)) {
             const existingDoc = existingStockMap.get(stockId);
-            const stockDiff = calcIt.actualQuantity - (existingDoc.initialStock ?? existingDoc.currentStock);
-            const newCurrentStock = existingDoc.currentStock + stockDiff;
+            const stockDiff = Number((calcIt.actualQuantity - (existingDoc.initialStock ?? existingDoc.currentStock)).toFixed(3));
+            const newCurrentStock = Number((existingDoc.currentStock + stockDiff).toFixed(3));
             if (newCurrentStock < 0) {
               throw new HttpException(
                 400,

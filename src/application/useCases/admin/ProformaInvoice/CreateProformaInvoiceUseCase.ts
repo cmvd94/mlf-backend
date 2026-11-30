@@ -148,19 +148,19 @@ export class CreateProformaInvoiceUseCase {
           primaryCompanyGodownId = (ownerCompanyGodown._id || ownerCompanyGodown).toString();
         }
 
-        const actualQty = Number(itemInput.actualQuantity ?? itemInput.quantity ?? 0);
+        const actualQty = Number(Number(itemInput.actualQuantity ?? itemInput.quantity ?? 0).toFixed(3));
         if (actualQty <= 0) {
           throw new HttpException(400, "Actual quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
         }
 
-        const billedQty = Number(itemInput.billedQuantity ?? actualQty);
+        const billedQty = Number(Number(itemInput.billedQuantity ?? actualQty).toFixed(3));
         if (billedQty <= 0) {
           throw new HttpException(400, "Billed quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
         }
 
         const uomQty = itemInput.uomQuantity !== undefined && Number(itemInput.uomQuantity) > 0
-          ? Number(itemInput.uomQuantity)
-          : (stockDoc?.uomQuantity !== undefined && Number(stockDoc.uomQuantity) > 0 ? Number(stockDoc.uomQuantity) : 1);
+          ? Number(Number(itemInput.uomQuantity).toFixed(3))
+          : (stockDoc?.uomQuantity !== undefined && Number(stockDoc.uomQuantity) > 0 ? Number(Number(stockDoc.uomQuantity).toFixed(3)) : 1);
 
         const itemId = rawItemId.toString();
         const itemDoc = await this.itemRepository.getItemById(itemId);
@@ -204,9 +204,9 @@ export class CreateProformaInvoiceUseCase {
         // Amount calculation done strictly in backend using billed quantity
         const itemAmount = Number(((billedQty * rate) / multiplier).toFixed(2));
 
-        subTotal += itemAmount;
-        totalActualQuantity += actualQty;
-        totalBilledQuantity += billedQty;
+        subTotal = Number((subTotal + itemAmount).toFixed(2));
+        totalActualQuantity = Number((totalActualQuantity + actualQty).toFixed(3));
+        totalBilledQuantity = Number((totalBilledQuantity + billedQty).toFixed(3));
 
         preparedItems.push({
           _id: generateObjectId(),

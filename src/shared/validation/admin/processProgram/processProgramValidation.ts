@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ProcessProgramType } from "@/domain/entities/admin/ProcessProgram";
+import { validateDecimalPlaces } from "@/shared/utils/formatUtils";
 
 export const ProcessProgramPartyInfoSchema = z.object({
   godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID").optional().nullable(),
@@ -40,12 +41,42 @@ export const ProcessProgramItemSchema = z.object({
   hsnCode: z.string().trim().optional().default(""),
   uomId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid UOM ID").optional().nullable(),
   uomSymbol: z.string().trim().optional().default(""),
-  uomQuantity: z.number().min(0).optional().default(0),
-  quantity: z.number().positive("Quantity must be greater than 0"),
-  rate: z.number().min(0).optional().default(0),
+  uomQuantity: z
+    .number()
+    .min(0)
+    .refine(
+      (val) => validateDecimalPlaces(val, 3),
+      "UOM quantity decimal places should not exceed 3"
+    )
+    .optional()
+    .default(0),
+  quantity: z
+    .number()
+    .positive("Quantity must be greater than 0")
+    .refine(
+      (val) => validateDecimalPlaces(val, 3),
+      "Quantity decimal places should not exceed 3"
+    ),
+  rate: z
+    .number()
+    .min(0)
+    .refine(
+      (val) => validateDecimalPlaces(val, 2),
+      "Rate decimal places should not exceed 2"
+    )
+    .optional()
+    .default(0),
   perId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Per Unit ID").optional().nullable(),
   perSymbol: z.string().trim().optional().default(""),
-  amount: z.number().min(0).optional().default(0),
+  amount: z
+    .number()
+    .min(0)
+    .refine(
+      (val) => validateDecimalPlaces(val, 2),
+      "Amount decimal places should not exceed 2"
+    )
+    .optional()
+    .default(0),
 });
 
 export const CreateProcessProgramRouteSchema = z.object({

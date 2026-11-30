@@ -120,8 +120,8 @@ export class GetAvailableStockForProformaInvoiceUseCase {
 
         const currentStockVal = Number(s.currentStock || 0);
         const currentUomVal = typeof s.uomQuantity === "number" ? s.uomQuantity : (Number(s.uomQuantity) || 0);
-        const qty = Number(currentStockVal.toFixed(4));
-        const uomQuantity = Number(currentUomVal.toFixed(4));
+        const qty = Number(currentStockVal.toFixed(3));
+        const uomQuantity = Number(currentUomVal.toFixed(3));
         const amount = Number((qty * rate).toFixed(2));
 
         return {

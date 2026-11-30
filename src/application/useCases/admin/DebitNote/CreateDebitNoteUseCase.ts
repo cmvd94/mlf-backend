@@ -126,20 +126,20 @@ export class CreateDebitNoteUseCase {
         // Validate UOM quantity
         let uomQty = 1;
         if (itemInput.uomQuantity !== undefined) {
-          const reqUomQty = Number(itemInput.uomQuantity);
+          const reqUomQty = Number(Number(itemInput.uomQuantity).toFixed(3));
           if (reqUomQty <= 0) {
             throw new HttpException(400, "UOM quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
           }
-          if (stockDoc.uomQuantity !== undefined && stockDoc.uomQuantity > 0 && reqUomQty > Number(stockDoc.uomQuantity)) {
+          if (stockDoc.uomQuantity !== undefined && stockDoc.uomQuantity > 0 && reqUomQty > Number(Number(stockDoc.uomQuantity).toFixed(3))) {
             throw new HttpException(
               400,
-              `Insufficient UOM quantity for batch '${lotNo || dcNo || "N/A"}'. Available: ${stockDoc.uomQuantity}, Requested: ${reqUomQty}`,
+              `Insufficient UOM quantity for batch '${lotNo || dcNo || "N/A"}'. Available: ${Number(stockDoc.uomQuantity).toFixed(3)}, Requested: ${reqUomQty}`,
               ERROR_CODES.INSUFFICIENT_STOCK
             );
           }
           uomQty = reqUomQty;
         } else if (stockDoc.uomQuantity !== undefined && stockDoc.uomQuantity > 0) {
-          uomQty = Number(stockDoc.uomQuantity);
+          uomQty = Number(Number(stockDoc.uomQuantity).toFixed(3));
         }
 
         const rawItemId = stockDoc.itemId?._id || stockDoc.itemId;
@@ -167,9 +167,9 @@ export class CreateDebitNoteUseCase {
 
         const itemAmount = Number(((billedQty * rate) / multiplier).toFixed(2));
 
-        subTotal += itemAmount;
-        totalActualQuantity += actualQty;
-        totalBilledQuantity += billedQty;
+        subTotal = Number((subTotal + itemAmount).toFixed(2));
+        totalActualQuantity = Number((totalActualQuantity + actualQty).toFixed(3));
+        totalBilledQuantity = Number((totalBilledQuantity + billedQty).toFixed(3));
 
         preparedItems.push({
           godownStockId: stockDoc._id,

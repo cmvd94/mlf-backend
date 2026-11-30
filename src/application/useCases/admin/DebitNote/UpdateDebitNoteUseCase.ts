@@ -153,16 +153,16 @@ export class UpdateDebitNoteUseCase {
       for (const oldIt of existingDebitNote.items || []) {
         const sId = (oldIt.godownStockId?._id || oldIt.godownStockId).toString();
         const prev = previousDeductions.get(sId) || { actualQty: 0, uomQty: 0, itemId: (oldIt.itemId?._id || oldIt.itemId).toString() };
-        prev.actualQty += Number(oldIt.actualQuantity ?? oldIt.quantity) || 0;
-        prev.uomQty += Number(oldIt.uomQuantity) || 0;
+        prev.actualQty = Number((prev.actualQty + (Number(oldIt.actualQuantity ?? oldIt.quantity) || 0)).toFixed(3));
+        prev.uomQty = Number((prev.uomQty + (Number(oldIt.uomQuantity) || 0)).toFixed(3));
         previousDeductions.set(sId, prev);
       }
 
       const newDeductions = new Map<string, number>();
       for (const itemInput of dto.items) {
         const sId = itemInput.godownStockId;
-        const reqQty = Number(itemInput.actualQuantity ?? itemInput.quantity ?? 0);
-        newDeductions.set(sId, (newDeductions.get(sId) || 0) + reqQty);
+        const reqQty = Number(Number(itemInput.actualQuantity ?? itemInput.quantity ?? 0).toFixed(3));
+        newDeductions.set(sId, Number(((newDeductions.get(sId) || 0) + reqQty).toFixed(3)));
       }
 
       for (const itemInput of dto.items) {
@@ -227,13 +227,13 @@ export class UpdateDebitNoteUseCase {
 
         let uomQty = 1;
         if (itemInput.uomQuantity !== undefined) {
-          const reqUomQty = Number(itemInput.uomQuantity);
+          const reqUomQty = Number(Number(itemInput.uomQuantity).toFixed(3));
           if (reqUomQty <= 0) {
             throw new HttpException(400, "UOM quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
           }
           uomQty = reqUomQty;
         } else if (stockDoc.uomQuantity !== undefined && stockDoc.uomQuantity > 0) {
-          uomQty = Number(stockDoc.uomQuantity);
+          uomQty = Number(Number(stockDoc.uomQuantity).toFixed(3));
         }
 
         const rawItemId = stockDoc.itemId?._id || stockDoc.itemId;
@@ -261,9 +261,9 @@ export class UpdateDebitNoteUseCase {
 
         const itemAmount = Number(((billedQty * rate) / multiplier).toFixed(2));
 
-        subTotal += itemAmount;
-        totalActualQuantity += actualQty;
-        totalBilledQuantity += billedQty;
+        subTotal = Number((subTotal + itemAmount).toFixed(2));
+        totalActualQuantity = Number((totalActualQuantity + actualQty).toFixed(3));
+        totalBilledQuantity = Number((totalBilledQuantity + billedQty).toFixed(3));
 
         preparedItems.push({
           godownStockId: stockDoc._id,

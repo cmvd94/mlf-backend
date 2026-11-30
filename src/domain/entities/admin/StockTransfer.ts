@@ -11,6 +11,7 @@ import { Item } from "./Item";
 import { UnitOfMeasurement } from "./UnitOfMeasurement";
 import { PerUnit } from "./PerUnit";
 import { Types } from "mongoose";
+import { roundAmount, roundQuantity } from "@/shared/utils/formatUtils";
 
 export class StockTransferSourceItem {
   @prop({ ref: () => "GodownStock", required: true })
@@ -34,19 +35,35 @@ export class StockTransferSourceItem {
   @prop({ ref: () => UnitOfMeasurement, required: false })
   public uomId?: Ref<UnitOfMeasurement>;
 
-  @prop({ required: false, default: 1 })
+  @prop({
+    required: false,
+    default: 1,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public uomQuantity?: number;
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public quantity!: number;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public rate?: number;
 
   @prop({ ref: () => PerUnit, required: false })
   public perId?: Ref<PerUnit>;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public amount?: number;
 }
 
@@ -69,13 +86,25 @@ export class StockTransferDestinationItem {
   @prop({ ref: () => UnitOfMeasurement, required: false })
   public uomId?: Ref<UnitOfMeasurement>;
 
-  @prop({ required: false, default: 1 })
+  @prop({
+    required: false,
+    default: 1,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public uomQuantity?: number;
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public quantity!: number;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public rate?: number;
 
   @prop({ ref: () => PerUnit, required: false })

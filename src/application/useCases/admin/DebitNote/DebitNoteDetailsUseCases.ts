@@ -112,8 +112,8 @@ export class DeleteDebitNoteUseCase {
       await withTransaction(async (session: ClientSession) => {
         for (const it of debitNote.items || []) {
           const stockDocId = it.godownStockId?._id || it.godownStockId;
-          const qty = Number(it.actualQuantity ?? it.quantity) || 0;
-          const uomQty = Number(it.uomQuantity) || 0;
+          const qty = Number(Number(it.actualQuantity ?? it.quantity ?? 0).toFixed(3));
+          const uomQty = Number(Number(it.uomQuantity || 0).toFixed(3));
           const itemId = (it.itemId?._id || it.itemId).toString();
 
           if (stockDocId && qty > 0) {

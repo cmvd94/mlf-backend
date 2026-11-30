@@ -102,7 +102,7 @@ export class GetAvailableStockForTransferUseCase {
           rate = Number(s.itemId.standardRate) || 0;
         }
 
-        const qty = Number(s.currentStock) || 0;
+        const qty = Number(Number(s.currentStock || 0).toFixed(3));
         const amount = Number((qty * rate).toFixed(2));
 
         return {
@@ -125,7 +125,7 @@ export class GetAvailableStockForTransferUseCase {
           uomId: s.uomId?._id?.toString() || s.uomId?.toString() || "",
           uomName: s.uomId?.name || "",
           uomSymbol: s.uomId?.symbol || "",
-          uomQuantity: s.uomQuantity || 1,
+          uomQuantity: Number(Number(s.uomQuantity || 1).toFixed(3)),
           perId: s.perId?._id?.toString() || s.perId?.toString() || s.itemId?.defaultPerId?._id?.toString() || s.itemId?.defaultPerId?.toString() || "",
           perName: s.perId?.name || s.itemId?.defaultPerId?.name || "",
           perSymbol: s.perId?.symbol || s.itemId?.defaultPerId?.symbol || "",

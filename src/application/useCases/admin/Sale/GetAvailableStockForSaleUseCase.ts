@@ -130,8 +130,8 @@ export class GetAvailableStockForSaleUseCase {
 
         const currentStockVal = Number(s.currentStock || 0);
         const currentUomVal = typeof s.uomQuantity === "number" ? s.uomQuantity : (Number(s.uomQuantity) || 0);
-        const qty = Number((currentStockVal + addedQty).toFixed(4));
-        const uomQuantity = Number((currentUomVal + addedUomQty).toFixed(4));
+        const qty = Number((currentStockVal + addedQty).toFixed(3));
+        const uomQuantity = Number((currentUomVal + addedUomQty).toFixed(3));
         const amount = Number((qty * rate).toFixed(2));
 
         return {

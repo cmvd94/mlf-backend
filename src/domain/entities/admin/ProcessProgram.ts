@@ -12,6 +12,7 @@ import { UnitOfMeasurement } from "./UnitOfMeasurement";
 import { PerUnit } from "./PerUnit";
 import { StockTransfer } from "./StockTransfer";
 import { Types } from "mongoose";
+import { roundAmount, roundQuantity } from "@/shared/utils/formatUtils";
 
 export enum ProcessProgramType {
   DELIVERY_CHALLAN = "DELIVERY_CHALLAN",
@@ -117,13 +118,25 @@ export class ProcessProgramItem {
   @prop({ type: String, trim: true, default: "" })
   public uomSymbol?: string;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public uomQuantity?: number;
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public quantity!: number;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public rate?: number;
 
   @prop({ ref: () => PerUnit, required: false })
@@ -132,7 +145,11 @@ export class ProcessProgramItem {
   @prop({ type: String, trim: true, default: "" })
   public perSymbol?: string;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public amount?: number;
 }
 

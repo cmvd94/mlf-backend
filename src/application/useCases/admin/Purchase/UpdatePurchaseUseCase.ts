@@ -201,14 +201,15 @@ export class UpdatePurchaseUseCase {
           }
 
           const multiplier = perUnit.multiplier && perUnit.multiplier > 0 ? perUnit.multiplier : 1;
-          const itemAmount = Number(((itemDto.billedQuantity * itemDto.rate) / multiplier).toFixed(2));
-          const actualQty = Number(itemDto.actualQuantity);
-          const billedQty = Number(itemDto.billedQuantity);
-          const uomQty = Number(itemDto.uomQuantity || actualQty || 1);
+          const actualQty = Number(Number(itemDto.actualQuantity).toFixed(3));
+          const billedQty = Number(Number(itemDto.billedQuantity).toFixed(3));
+          const rate = Number(Number(itemDto.rate).toFixed(2));
+          const itemAmount = Number(((billedQty * rate) / multiplier).toFixed(2));
+          const uomQty = Number(Number(itemDto.uomQuantity || actualQty || 1).toFixed(3));
 
-          subTotal += itemAmount;
-          totalActualQuantity += actualQty;
-          totalBilledQuantity += billedQty;
+          subTotal = Number((subTotal + itemAmount).toFixed(2));
+          totalActualQuantity = Number((totalActualQuantity + actualQty).toFixed(3));
+          totalBilledQuantity = Number((totalBilledQuantity + billedQty).toFixed(3));
 
           const itemSubdocId = itemDto._id
             ? generateObjectId(itemDto._id)
@@ -306,11 +307,11 @@ export class UpdatePurchaseUseCase {
                 ? matchedStockDoc.initialStock
                 : matchedStockDoc.currentStock
             ) || 0;
-            const newActualQty = Number(newIt.actualQuantity) || 0;
-            const qtyDelta = newActualQty - oldActualQty;
+            const newActualQty = Number(Number(newIt.actualQuantity).toFixed(3)) || 0;
+            const qtyDelta = Number((newActualQty - oldActualQty).toFixed(3));
 
             // Prevent reduction below transferred/consumed stock
-            if (matchedStockDoc.currentStock + qtyDelta < 0) {
+            if (Number((matchedStockDoc.currentStock + qtyDelta).toFixed(3)) < 0) {
               const label = newIt.dcNo || matchedStockDoc.dcNo || matchedStockDoc.batchNo || "N/A";
               throw new HttpException(
                 400,
@@ -438,11 +439,11 @@ export class UpdatePurchaseUseCase {
                   itemId: generateObjectId(newIt.itemId),
                   dcNo: newIt.dcNo,
                   lotNo: newIt.lotNo,
-                  currentStock: Number(matchedStockDoc.currentStock + qtyDelta),
-                  initialStock: Number(newIt.actualQuantity),
-                  rate: Number(newIt.rate),
+                  currentStock: Number((matchedStockDoc.currentStock + qtyDelta).toFixed(3)),
+                  initialStock: Number(Number(newIt.actualQuantity).toFixed(3)),
+                  rate: Number(Number(newIt.rate).toFixed(2)),
                   uomId: generateObjectId(newIt.uomId),
-                  uomQuantity: Number(newIt.uomQuantity),
+                  uomQuantity: Number(Number(newIt.uomQuantity).toFixed(3)),
                   perId: generateObjectId(newIt.perId),
                   purchaseId: existingPurchase._id,
                   purchaseItemId: newIt._id,

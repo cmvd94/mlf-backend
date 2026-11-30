@@ -83,7 +83,7 @@ export class CreateStockTransferUseCase {
           throw new HttpException(403, ERROR_MESSAGES.GODOWN_ACCESS_DENIED, ERROR_CODES.GODOWN_ACCESS_DENIED);
         }
 
-        const requestedQty = Number(src.quantity);
+        const requestedQty = Number(Number(src.quantity).toFixed(3));
         if (requestedQty <= 0) {
           throw new HttpException(400, "Source quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
         }
@@ -102,7 +102,7 @@ export class CreateStockTransferUseCase {
         // Validate UOM quantity
         let sourceUomQty = 1;
         if (src.uomQuantity !== undefined) {
-          const requestedUomQty = Number(src.uomQuantity);
+          const requestedUomQty = Number(Number(src.uomQuantity).toFixed(3));
           if (requestedUomQty <= 0) {
             throw new HttpException(400, "Source UOM quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
           }
@@ -115,10 +115,10 @@ export class CreateStockTransferUseCase {
           }
           sourceUomQty = requestedUomQty;
         } else if (stockDoc.uomQuantity !== undefined && stockDoc.uomQuantity > 0) {
-          sourceUomQty = Number(stockDoc.uomQuantity);
+          sourceUomQty = Number(Number(stockDoc.uomQuantity).toFixed(3));
         }
 
-        totalSourceQuantity += requestedQty;
+        totalSourceQuantity = Number((totalSourceQuantity + requestedQty).toFixed(3));
 
         const sourceItemId = (stockDoc.itemId?._id || stockDoc.itemId).toString();
         const sourceGodownId = (sourceGodown._id || sourceGodown).toString();
@@ -190,18 +190,18 @@ export class CreateStockTransferUseCase {
         // Resolve UOM & UOM quantity safely from input or item defaults
         const destUomRaw = dest.uomId || destItem.defaultUomId;
         const uomId = destUomRaw ? ((destUomRaw as any)._id || destUomRaw).toString() : undefined;
-        const uomQuantity = dest.uomQuantity !== undefined ? Number(dest.uomQuantity) : 1;
+        const uomQuantity = dest.uomQuantity !== undefined ? Number(Number(dest.uomQuantity).toFixed(3)) : 1;
 
         // Resolve Per Unit safely from input or item defaults
         const destPerRaw = dest.perId || destItem.defaultPerId;
         const perId = destPerRaw ? ((destPerRaw as any)._id || destPerRaw).toString() : undefined;
 
-        const destQty = Number(dest.quantity);
+        const destQty = Number(Number(dest.quantity).toFixed(3));
         if (destQty <= 0) {
           throw new HttpException(400, "Destination quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
         }
 
-        totalDestinationQuantity += destQty;
+        totalDestinationQuantity = Number((totalDestinationQuantity + destQty).toFixed(3));
 
         const newDcNo = (dest.dcNo || dest.batchNo || "").trim();
         const newLotNo = (dest.lotNo || "").trim();
@@ -209,7 +209,7 @@ export class CreateStockTransferUseCase {
           throw new HttpException(400, "Destination DC number is required", ERROR_CODES.VALIDATION_ERROR);
         }
 
-        let destRate = Number(dest.rate) || 0;
+        let destRate = Number(Number(dest.rate || 0).toFixed(2));
         if (destRate <= 0) {
           destRate = preparedSourceItems[0]?.rate || Number(destItem.standardRate) || 0;
         }

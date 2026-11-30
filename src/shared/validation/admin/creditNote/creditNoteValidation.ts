@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateDecimalPlaces } from "@/shared/utils/formatUtils";
 
 export const CreditNoteItemSchema = z.object({
   itemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Item ID"),
@@ -8,10 +9,34 @@ export const CreditNoteItemSchema = z.object({
   lotNo: z.string().trim().optional().default(""),
   batchNo: z.string().trim().optional().default(""),
   uomId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid UOM ID"),
-  uomQuantity: z.number().positive("UOM quantity must be greater than 0"),
-  actualQuantity: z.number().positive("Actual quantity must be greater than 0"),
-  billedQuantity: z.number().positive("Billed quantity must be greater than 0"),
-  rate: z.number().min(0, "Rate cannot be negative"),
+  uomQuantity: z
+    .number()
+    .positive("UOM quantity must be greater than 0")
+    .refine(
+      (val) => validateDecimalPlaces(val, 3),
+      "UOM quantity decimal places should not exceed 3"
+    ),
+  actualQuantity: z
+    .number()
+    .positive("Actual quantity must be greater than 0")
+    .refine(
+      (val) => validateDecimalPlaces(val, 3),
+      "Actual quantity decimal places should not exceed 3"
+    ),
+  billedQuantity: z
+    .number()
+    .positive("Billed quantity must be greater than 0")
+    .refine(
+      (val) => validateDecimalPlaces(val, 3),
+      "Billed quantity decimal places should not exceed 3"
+    ),
+  rate: z
+    .number()
+    .min(0, "Rate cannot be negative")
+    .refine(
+      (val) => validateDecimalPlaces(val, 2),
+      "Rate decimal places should not exceed 2"
+    ),
   perId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Per Unit ID"),
 });
 

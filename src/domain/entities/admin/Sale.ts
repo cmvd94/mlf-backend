@@ -14,6 +14,7 @@ import { UnitOfMeasurement } from "./UnitOfMeasurement";
 import { PerUnit } from "./PerUnit";
 import { GodownStock } from "./GodownStock";
 import { Types } from "mongoose";
+import { roundAmount, roundQuantity } from "@/shared/utils/formatUtils";
 
 export class SaleItem {
   @prop({ auto: true })
@@ -43,19 +44,40 @@ export class SaleItem {
   @prop({ ref: () => UnitOfMeasurement, required: true })
   public uomId!: Ref<UnitOfMeasurement>;
 
-  @prop({ required: true, min: 0, default: 1 })
+  @prop({
+    required: true,
+    min: 0,
+    default: 1,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public uomQuantity!: number;
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public actualQuantity!: number; // Reflects in stock deduction
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public billedQuantity!: number;
 
-  @prop({ required: false, min: 0 })
+  @prop({
+    required: false,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public quantity?: number; // Legacy alias for actualQuantity
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public rate!: number;
 
   @prop({ ref: () => PerUnit, required: true })

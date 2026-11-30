@@ -7,6 +7,7 @@ import {
 } from "@/shared/constants/errorCodesMessages";
 import HttpException from "@/shared/exceptions/HttpException";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
+import { roundQuantity } from "@/shared/utils/formatUtils";
 import { ClientSession, Types } from "mongoose";
 
 @injectable()
@@ -154,7 +155,7 @@ export class ItemRepository {
     const stockMap = new Map(stockAggregates.map((a: any) => [a._id.toString(), a.totalStock]));
     for (const item of items) {
       if (stockMap.has(item._id.toString())) {
-        item.currentStock = stockMap.get(item._id.toString())!;
+        item.currentStock = roundQuantity(stockMap.get(item._id.toString())!);
       } else {
         item.currentStock = 0;
       }
@@ -172,9 +173,18 @@ export class ItemRepository {
     session?: ClientSession
   ) {
     const objectId = typeof id === "string" ? generateObjectId(id) : id;
+    const roundedDelta = roundQuantity(quantityDelta);
     const updated = await ItemModel.findOneAndUpdate(
       { _id: objectId, isDeleted: false },
-      { $inc: { currentStock: quantityDelta } },
+      [
+        {
+          $set: {
+            currentStock: {
+              $round: [{ $add: [{ $ifNull: ["$currentStock", 0] }, roundedDelta] }, 3],
+            },
+          },
+        },
+      ],
       { new: true, session }
     );
     if (!updated) {

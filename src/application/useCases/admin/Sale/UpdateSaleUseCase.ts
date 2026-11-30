@@ -281,9 +281,9 @@ export class UpdateSaleUseCase {
 
         const itemAmount = Number(((billedQty * rate) / multiplier).toFixed(2));
 
-        subTotal += itemAmount;
-        totalActualQuantity += actualQty;
-        totalBilledQuantity += billedQty;
+        subTotal = Number((subTotal + itemAmount).toFixed(2));
+        totalActualQuantity = Number((totalActualQuantity + actualQty).toFixed(3));
+        totalBilledQuantity = Number((totalBilledQuantity + billedQty).toFixed(3));
 
         calculatedItems.push({
           godownStockId: stockDoc._id,
@@ -360,8 +360,8 @@ export class UpdateSaleUseCase {
           const prev = previousDeductions.get(sId) || { actualQty: 0, uomQty: 0, itemId: "" };
           const next = newDeductions.get(sId) || { actualQty: 0, uomQty: 0 };
 
-          const netActualDelta = Number((next.actualQty - prev.actualQty).toFixed(4));
-          const netUomDelta = Number((next.uomQty - prev.uomQty).toFixed(4));
+          const netActualDelta = Number((next.actualQty - prev.actualQty).toFixed(3));
+          const netUomDelta = Number((next.uomQty - prev.uomQty).toFixed(3));
 
           // actualDeltaForStock: positive increases stock (revert), negative decreases stock (deduct)
           const actualDeltaForStock = -netActualDelta;
@@ -404,7 +404,7 @@ export class UpdateSaleUseCase {
           for (const it of calculatedItems) {
             if (it.itemId.toString() === itemId) newQtyForItem += it.actualQuantity;
           }
-          const itemNetDelta = Number((newQtyForItem - oldQtyForItem).toFixed(4));
+          const itemNetDelta = Number((newQtyForItem - oldQtyForItem).toFixed(3));
           if (itemNetDelta !== 0) {
             await this.itemRepository.adjustStockQuantity(itemId, -itemNetDelta, session);
           }

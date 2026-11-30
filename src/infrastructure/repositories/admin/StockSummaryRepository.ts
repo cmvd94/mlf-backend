@@ -118,9 +118,9 @@ export class StockSummaryRepository {
     const rawResults = await PurchaseModel.aggregate(pipeline).exec();
 
     return rawResults.map((r) => {
-      const uomQty = Number(r.totalUomQuantity) || 0;
-      const qty = Number(r.totalQuantity) || 0;
-      const val = Number(r.totalValue) || 0;
+      const uomQty = Number(Number(r.totalUomQuantity || 0).toFixed(3));
+      const qty = Number(Number(r.totalQuantity || 0).toFixed(3));
+      const val = Number(Number(r.totalValue || 0).toFixed(2));
       const rate = qty > 0 ? Number((val / qty).toFixed(2)) : Number((r.avgRate || 0).toFixed(2));
       return {
         itemId: r._id.itemId.toString(),

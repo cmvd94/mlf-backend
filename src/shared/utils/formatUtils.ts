@@ -31,6 +31,42 @@ export const formatRate = (rate: number | undefined | null, decimals: number = 2
   }).format(num);
 };
 
+/**
+ * Rounds a quantity number to maximum 3 decimal places (preventing floating-point precision issues).
+ */
+export const roundQuantity = (value: number | undefined | null, decimals: number = 3): number => {
+  if (value === undefined || value === null || isNaN(Number(value))) return 0;
+  return Number(Number(value).toFixed(decimals));
+};
+
+/**
+ * Rounds a monetary amount to maximum 2 decimal places.
+ */
+export const roundAmount = (value: number | undefined | null, decimals: number = 2): number => {
+  if (value === undefined || value === null || isNaN(Number(value))) return 0;
+  return Number(Number(value).toFixed(decimals));
+};
+
+/**
+ * Rounds a rate to maximum 2 decimal places.
+ */
+export const roundRate = (value: number | undefined | null, decimals: number = 2): number => {
+  return roundAmount(value, decimals);
+};
+
+/**
+ * Validates that a numeric value's fractional part does not exceed `maxDecimals` decimal places.
+ */
+export const validateDecimalPlaces = (val: number | undefined | null, maxDecimals: number = 3): boolean => {
+  if (val === undefined || val === null || isNaN(Number(val))) return true;
+  const str = Number(val).toString();
+  if (str.includes("e-") || str.includes("E-")) {
+    return false;
+  }
+  const parts = str.split(".");
+  return parts.length < 2 || parts[1].length <= maxDecimals;
+};
+
 export const formatDate = (date: Date | string | undefined | null): string => {
   if (!date) return "-";
   const d = new Date(date);

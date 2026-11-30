@@ -1,11 +1,32 @@
 import { z } from "zod";
+import { validateDecimalPlaces } from "@/shared/utils/formatUtils";
 
 export const StockTransferSourceItemSchema = z.object({
   godownStockId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown Stock ID"),
-  quantity: z.number().positive("Source quantity must be greater than 0"),
-  rate: z.number().min(0, "Rate cannot be negative").optional(),
+  quantity: z
+    .number()
+    .positive("Source quantity must be greater than 0")
+    .refine(
+      (val) => validateDecimalPlaces(val, 3),
+      "Source quantity decimal places should not exceed 3"
+    ),
+  rate: z
+    .number()
+    .min(0, "Rate cannot be negative")
+    .refine(
+      (val) => validateDecimalPlaces(val, 2),
+      "Rate decimal places should not exceed 2"
+    )
+    .optional(),
   uomId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid UOM ID").optional(),
-  uomQuantity: z.number().positive("Source UOM quantity must be greater than 0").optional(),
+  uomQuantity: z
+    .number()
+    .positive("Source UOM quantity must be greater than 0")
+    .refine(
+      (val) => validateDecimalPlaces(val, 3),
+      "Source UOM quantity decimal places should not exceed 3"
+    )
+    .optional(),
   perId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Per Unit ID").optional(),
 });
 
@@ -24,10 +45,30 @@ export const StockTransferDestinationItemSchema = z.preprocess(
     dcNo: z.string().trim().min(1, "Destination DC number is required"),
     lotNo: z.string().trim().optional().default(""),
     batchNo: z.string().trim().optional(),
-    quantity: z.number().positive("Destination quantity must be greater than 0"),
-    rate: z.number().min(0, "Rate cannot be negative").optional(),
+    quantity: z
+      .number()
+      .positive("Destination quantity must be greater than 0")
+      .refine(
+        (val) => validateDecimalPlaces(val, 3),
+        "Destination quantity decimal places should not exceed 3"
+      ),
+    rate: z
+      .number()
+      .min(0, "Rate cannot be negative")
+      .refine(
+        (val) => validateDecimalPlaces(val, 2),
+        "Rate decimal places should not exceed 2"
+      )
+      .optional(),
     uomId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid UOM ID").optional(),
-    uomQuantity: z.number().positive("UOM quantity must be greater than 0").optional(),
+    uomQuantity: z
+      .number()
+      .positive("UOM quantity must be greater than 0")
+      .refine(
+        (val) => validateDecimalPlaces(val, 3),
+        "UOM quantity decimal places should not exceed 3"
+      )
+      .optional(),
     perId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Per Unit ID").optional(),
   })
 );

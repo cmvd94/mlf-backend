@@ -12,6 +12,8 @@ import { UnitOfMeasurement } from "./UnitOfMeasurement";
 import { PerUnit } from "./PerUnit";
 import { Types } from "mongoose";
 
+import { roundAmount, roundQuantity } from "@/shared/utils/formatUtils";
+
 export enum StockSourceType {
   PURCHASE = "PURCHASE",
   TRANSFER = "TRANSFER",
@@ -52,19 +54,35 @@ export class GodownStock {
   @prop({ type: String, trim: true, default: "" })
   public lotNo!: string;
 
-  @prop({ required: true, default: 0 })
+  @prop({
+    required: true,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public currentStock!: number;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public initialStock?: number;
 
-  @prop({ required: false, default: 0 })
+  @prop({
+    required: false,
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public rate?: number;
 
   @prop({ ref: () => UnitOfMeasurement, required: false })
   public uomId?: Ref<UnitOfMeasurement>;
 
-  @prop({ required: false, default: 1 })
+  @prop({
+    required: false,
+    default: 1,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public uomQuantity?: number;
 
   @prop({ ref: () => PerUnit, required: false })

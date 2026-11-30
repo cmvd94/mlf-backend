@@ -137,14 +137,14 @@ export class CreateProcessProgramUseCase {
 
       const preparedItems = [];
       for (const it of itemsList) {
-        const qty = Number(it.quantity) || 0;
+        const qty = Number(Number(it.quantity || 0).toFixed(3));
         if (qty <= 0) {
           throw new HttpException(400, "Item quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
         }
-        totalQuantity += qty;
+        totalQuantity = Number((totalQuantity + qty).toFixed(3));
 
-        const uomQty = Number(it.uomQuantity) || 0;
-        if (uomQty > 0) totalUomQuantity += uomQty;
+        const uomQty = Number(Number(it.uomQuantity || 0).toFixed(3));
+        if (uomQty > 0) totalUomQuantity = Number((totalUomQuantity + uomQty).toFixed(3));
 
         let itemName = (it.itemName || "").trim();
         let hsnCode = (it.hsnCode || "").trim();
@@ -157,8 +157,8 @@ export class CreateProcessProgramUseCase {
           }
         }
 
-        const rate = Number(it.rate) || 0;
-        const amount = Number(it.amount) || qty * rate;
+        const rate = Number(Number(it.rate || 0).toFixed(2));
+        const amount = Number(Number(it.amount !== undefined ? it.amount : qty * rate).toFixed(2));
 
         preparedItems.push({
           itemId: it.itemId ? generateObjectId(it.itemId) : undefined,

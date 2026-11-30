@@ -13,6 +13,7 @@ import { Item } from "./Item";
 import { UnitOfMeasurement } from "./UnitOfMeasurement";
 import { PerUnit } from "./PerUnit";
 import { Types } from "mongoose";
+import { roundAmount, roundQuantity } from "@/shared/utils/formatUtils";
 
 export class ProformaInvoiceItem {
   @prop({ auto: true })
@@ -42,19 +43,40 @@ export class ProformaInvoiceItem {
   @prop({ ref: () => UnitOfMeasurement, required: true })
   public uomId!: Ref<UnitOfMeasurement>;
 
-  @prop({ required: true, min: 0, default: 1 })
+  @prop({
+    required: true,
+    min: 0,
+    default: 1,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public uomQuantity!: number;
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public actualQuantity!: number;
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public billedQuantity!: number;
 
-  @prop({ required: false, min: 0 })
+  @prop({
+    required: false,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public quantity?: number;
 
-  @prop({ required: true, min: 0 })
+  @prop({
+    required: true,
+    min: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public rate!: number;
 
   @prop({ ref: () => PerUnit, required: true })

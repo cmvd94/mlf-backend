@@ -12,6 +12,7 @@ import { PerUnit } from "./PerUnit";
 import { ItemGroup } from "./ItemGroup";
 import { HsnCode } from "./HsnCode";
 import { Types } from "mongoose";
+import { roundAmount, roundQuantity } from "@/shared/utils/formatUtils";
 
 @modelOptions({
   schemaOptions: {
@@ -55,10 +56,16 @@ export class Item {
   @prop({ type: String, trim: true, default: "" })
   public hsnCode?: string;
 
-  @prop({ default: 0 })
+  @prop({
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundAmount(v) : v),
+  })
   public standardRate!: number;
 
-  @prop({ default: 0 })
+  @prop({
+    default: 0,
+    set: (v: number) => (v !== undefined && v !== null ? roundQuantity(v) : v),
+  })
   public currentStock!: number; // Reflects stock value updated by purchases
 
   @prop({ default: true })

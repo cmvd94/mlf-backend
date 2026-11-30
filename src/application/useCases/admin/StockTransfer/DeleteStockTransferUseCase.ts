@@ -93,7 +93,7 @@ export class DeleteStockTransferUseCase {
         // Decrement destination item stock aggregates
         for (const dest of existingTransfer.destinationItems || []) {
           const destItemId = (dest.itemId?._id || dest.itemId).toString();
-          const destQty = Number(dest.quantity) || 0;
+          const destQty = Number(Number(dest.quantity || 0).toFixed(3));
           await this.itemRepository.adjustStockQuantity(destItemId, -destQty, session);
         }
 
@@ -104,8 +104,8 @@ export class DeleteStockTransferUseCase {
         for (const src of existingTransfer.sourceItems || []) {
           const srcStockId = (src.godownStockId?._id || src.godownStockId).toString();
           const srcItemId = (src.itemId?._id || src.itemId).toString();
-          const srcQty = Number(src.quantity) || 0;
-          const srcUomQty = Number(src.uomQuantity) || 0;
+          const srcQty = Number(Number(src.quantity || 0).toFixed(3));
+          const srcUomQty = Number(Number(src.uomQuantity || 0).toFixed(3));
 
           await this.godownStockRepository.increaseStock(srcStockId, srcQty, reqAdmin.userId, session, srcUomQty);
           await this.itemRepository.adjustStockQuantity(srcItemId, srcQty, session);

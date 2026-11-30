@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateDecimalPlaces } from "@/shared/utils/formatUtils";
 
 export const CreateItemRouteSchema = z.object({
   body: z.object({
@@ -10,8 +11,22 @@ export const CreateItemRouteSchema = z.object({
     defaultPerId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid default Per Unit ID"),
     hsnCodeId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid HSN Code ID").optional().nullable(),
     hsnCode: z.string().trim().max(30).optional(),
-    standardRate: z.number().min(0, "Standard rate cannot be negative").optional(),
-    openingStock: z.number().min(0, "Opening stock cannot be negative").optional(),
+    standardRate: z
+      .number()
+      .min(0, "Standard rate cannot be negative")
+      .refine(
+        (val) => validateDecimalPlaces(val, 2),
+        "Standard rate decimal places should not exceed 2"
+      )
+      .optional(),
+    openingStock: z
+      .number()
+      .min(0, "Opening stock cannot be negative")
+      .refine(
+        (val) => validateDecimalPlaces(val, 3),
+        "Opening stock decimal places should not exceed 3"
+      )
+      .optional(),
     isActive: z.boolean().optional(),
   }),
 });
@@ -29,7 +44,14 @@ export const UpdateItemRouteSchema = z.object({
     defaultPerId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid default Per Unit ID").optional(),
     hsnCodeId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid HSN Code ID").optional().nullable(),
     hsnCode: z.string().trim().max(30).optional(),
-    standardRate: z.number().min(0, "Standard rate cannot be negative").optional(),
+    standardRate: z
+      .number()
+      .min(0, "Standard rate cannot be negative")
+      .refine(
+        (val) => validateDecimalPlaces(val, 2),
+        "Standard rate decimal places should not exceed 2"
+      )
+      .optional(),
     isActive: z.boolean().optional(),
   }),
 });

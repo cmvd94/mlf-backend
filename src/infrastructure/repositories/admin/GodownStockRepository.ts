@@ -1,6 +1,7 @@
 import { injectable } from "tsyringe";
 import { GodownStock, GodownStockModel, StockSourceType } from "@/domain/entities/admin/GodownStock";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
+import { roundAmount, roundQuantity, roundRate } from "@/shared/utils/formatUtils";
 import { ClientSession, Types } from "mongoose";
 
 export interface CreateBatchStockParams {
@@ -39,16 +40,16 @@ export class GodownStockRepository {
       itemId: typeof params.itemId === "string" ? generateObjectId(params.itemId) : params.itemId,
       dcNo: (params.dcNo || params.batchNo || "").trim(),
       lotNo: (params.lotNo || "").trim(),
-      currentStock: Number(params.currentStock) || 0,
-      initialStock: params.initialStock !== undefined ? Number(params.initialStock) : Number(params.currentStock) || 0,
-      uomQuantity: params.uomQuantity !== undefined ? Number(params.uomQuantity) : 1,
+      currentStock: roundQuantity(params.currentStock),
+      initialStock: params.initialStock !== undefined ? roundQuantity(params.initialStock) : roundQuantity(params.currentStock),
+      uomQuantity: params.uomQuantity !== undefined ? roundQuantity(params.uomQuantity) : 1,
       sourceType: params.sourceType || StockSourceType.PURCHASE,
       isActive: true,
       isDeleted: false,
     };
 
     if (params.rate !== undefined) {
-      docData.rate = Number(params.rate) || 0;
+      docData.rate = roundAmount(params.rate);
     }
     if (params.uomId) {
       docData.uomId = typeof params.uomId === "string" ? generateObjectId(params.uomId) : params.uomId;
@@ -91,16 +92,30 @@ export class GodownStockRepository {
     session?: ClientSession
   ): Promise<GodownStock | null> {
     const stockObjectId = typeof id === "string" ? generateObjectId(id) : id;
+    const sanitizedUpdate = { ...updateData };
+    if (sanitizedUpdate.currentStock !== undefined) {
+      sanitizedUpdate.currentStock = roundQuantity(sanitizedUpdate.currentStock);
+    }
+    if (sanitizedUpdate.initialStock !== undefined) {
+      sanitizedUpdate.initialStock = roundQuantity(sanitizedUpdate.initialStock);
+    }
+    if (sanitizedUpdate.uomQuantity !== undefined) {
+      sanitizedUpdate.uomQuantity = roundQuantity(sanitizedUpdate.uomQuantity);
+    }
+    if (sanitizedUpdate.rate !== undefined) {
+      sanitizedUpdate.rate = roundAmount(sanitizedUpdate.rate);
+    }
+
     return await GodownStockModel.findByIdAndUpdate(
       stockObjectId,
-      { $set: updateData },
+      { $set: sanitizedUpdate },
       { new: true, session }
     ).lean();
   }
 
   /**
    * Decreases stock for a specific GodownStock doc by batch reference.
-   * Ensures atomic operation and verifies stock sufficiency.
+   * Ensures atomic operation, verifies stock sufficiency, and rounds quantities to 3 decimal places.
    */
   async decreaseStock(
     godownStockId: string | Types.ObjectId,
@@ -112,28 +127,43 @@ export class GodownStockRepository {
     const stockObjectId = typeof godownStockId === "string" ? generateObjectId(godownStockId) : godownStockId;
     const adminObjectId = adminId ? (typeof adminId === "string" ? generateObjectId(adminId) : adminId) : undefined;
 
+    const roundedQty = roundQuantity(quantity);
+    const roundedUomQty = uomQuantity !== undefined ? roundQuantity(uomQuantity) : undefined;
+
     const filter: any = {
       _id: stockObjectId,
-      currentStock: { $gte: quantity },
+      currentStock: { $gte: roundedQty },
       isDeleted: false,
     };
-    if (uomQuantity !== undefined && uomQuantity > 0) {
-      filter.uomQuantity = { $gte: uomQuantity };
+    if (roundedUomQty !== undefined && roundedUomQty > 0) {
+      filter.uomQuantity = { $gte: roundedUomQty };
     }
 
-    const incUpdate: any = { currentStock: -quantity };
-    if (uomQuantity !== undefined && uomQuantity > 0) {
-      incUpdate.uomQuantity = -uomQuantity;
-    }
-
-    return await GodownStockModel.findOneAndUpdate(
-      filter,
-      {
-        $inc: incUpdate,
-        ...(adminObjectId ? { $set: { updatedBy: adminObjectId as any } } : {}),
+    const setFields: Record<string, any> = {
+      currentStock: {
+        $round: [{ $subtract: ["$currentStock", roundedQty] }, 3],
       },
+    };
+    if (roundedUomQty !== undefined && roundedUomQty > 0) {
+      setFields.uomQuantity = {
+        $round: [{ $subtract: [{ $ifNull: ["$uomQuantity", 0] }, roundedUomQty] }, 3],
+      };
+    }
+    if (adminObjectId) {
+      setFields.updatedBy = adminObjectId;
+    }
+
+    const updated = await GodownStockModel.findOneAndUpdate(
+      filter,
+      [{ $set: setFields }],
       { new: true, session }
     ).lean();
+
+    if (updated) {
+      if (updated.currentStock !== undefined) updated.currentStock = roundQuantity(updated.currentStock);
+      if (updated.uomQuantity !== undefined) updated.uomQuantity = roundQuantity(updated.uomQuantity);
+    }
+    return updated;
   }
 
   /**
@@ -149,22 +179,35 @@ export class GodownStockRepository {
     const stockObjectId = typeof godownStockId === "string" ? generateObjectId(godownStockId) : godownStockId;
     const adminObjectId = adminId ? (typeof adminId === "string" ? generateObjectId(adminId) : adminId) : undefined;
 
-    const incUpdate: any = { currentStock: quantity };
-    if (uomQuantity !== undefined && uomQuantity > 0) {
-      incUpdate.uomQuantity = uomQuantity;
+    const roundedQty = roundQuantity(quantity);
+    const roundedUomQty = uomQuantity !== undefined ? roundQuantity(uomQuantity) : undefined;
+
+    const setFields: Record<string, any> = {
+      currentStock: {
+        $round: [{ $add: ["$currentStock", roundedQty] }, 3],
+      },
+      isActive: true,
+    };
+    if (roundedUomQty !== undefined && roundedUomQty > 0) {
+      setFields.uomQuantity = {
+        $round: [{ $add: [{ $ifNull: ["$uomQuantity", 0] }, roundedUomQty] }, 3],
+      };
+    }
+    if (adminObjectId) {
+      setFields.updatedBy = adminObjectId;
     }
 
-    return await GodownStockModel.findOneAndUpdate(
+    const updated = await GodownStockModel.findOneAndUpdate(
       { _id: stockObjectId, isDeleted: false },
-      {
-        $inc: incUpdate,
-        $set: {
-          isActive: true,
-          ...(adminObjectId ? { updatedBy: adminObjectId as any } : {}),
-        },
-      },
+      [{ $set: setFields }],
       { new: true, session }
     ).lean();
+
+    if (updated) {
+      if (updated.currentStock !== undefined) updated.currentStock = roundQuantity(updated.currentStock);
+      if (updated.uomQuantity !== undefined) updated.uomQuantity = roundQuantity(updated.uomQuantity);
+    }
+    return updated;
   }
 
   /**
@@ -182,13 +225,18 @@ export class GodownStockRepository {
     const stockObjectId = typeof godownStockId === "string" ? generateObjectId(godownStockId) : godownStockId;
     const adminObjectId = adminId ? (typeof adminId === "string" ? generateObjectId(adminId) : adminId) : undefined;
 
-    const roundedActualDelta = Number(Number(actualDelta || 0).toFixed(4));
-    const roundedUomDelta = uomDelta !== undefined ? Number(Number(uomDelta).toFixed(4)) : undefined;
+    const roundedActualDelta = roundQuantity(actualDelta);
+    const roundedUomDelta = uomDelta !== undefined ? roundQuantity(uomDelta) : undefined;
 
     if (roundedActualDelta === 0 && (roundedUomDelta === undefined || roundedUomDelta === 0)) {
       const query = GodownStockModel.findById(stockObjectId);
       if (session) query.session(session);
-      return await query.lean();
+      const res = await query.lean();
+      if (res) {
+        if (res.currentStock !== undefined) res.currentStock = roundQuantity(res.currentStock);
+        if (res.uomQuantity !== undefined) res.uomQuantity = roundQuantity(res.uomQuantity);
+      }
+      return res;
     }
 
     const filter: any = {
@@ -206,33 +254,36 @@ export class GodownStockRepository {
       filter.uomQuantity = { $gte: Math.abs(roundedUomDelta) };
     }
 
-    const incUpdate: any = {};
+    const setFields: Record<string, any> = {};
     if (roundedActualDelta !== 0) {
-      incUpdate.currentStock = roundedActualDelta;
+      setFields.currentStock = {
+        $round: [{ $add: ["$currentStock", roundedActualDelta] }, 3],
+      };
     }
     if (roundedUomDelta !== undefined && roundedUomDelta !== 0) {
-      incUpdate.uomQuantity = roundedUomDelta;
+      setFields.uomQuantity = {
+        $round: [{ $add: [{ $ifNull: ["$uomQuantity", 0] }, roundedUomDelta] }, 3],
+      };
     }
-
-    const setUpdate: any = {};
     if (adminObjectId) {
-      setUpdate.updatedBy = adminObjectId as any;
+      setFields.updatedBy = adminObjectId;
     }
     // If returning actual stock, reactivate the batch if it was deactivated
     if (roundedActualDelta > 0) {
-      setUpdate.isActive = true;
+      setFields.isActive = true;
     }
 
-    const updateDoc: any = { $inc: incUpdate };
-    if (Object.keys(setUpdate).length > 0) {
-      updateDoc.$set = setUpdate;
-    }
-
-    return await GodownStockModel.findOneAndUpdate(
+    const updated = await GodownStockModel.findOneAndUpdate(
       filter,
-      updateDoc,
+      [{ $set: setFields }],
       { new: true, session }
     ).lean();
+
+    if (updated) {
+      if (updated.currentStock !== undefined) updated.currentStock = roundQuantity(updated.currentStock);
+      if (updated.uomQuantity !== undefined) updated.uomQuantity = roundQuantity(updated.uomQuantity);
+    }
+    return updated;
   }
 
   /**
@@ -251,7 +302,14 @@ export class GodownStockRepository {
     if (session) {
       query.session(session);
     }
-    return await query.lean();
+    const doc: any = await query.lean();
+    if (doc) {
+      if (doc.currentStock !== undefined) doc.currentStock = roundQuantity(doc.currentStock);
+      if (doc.initialStock !== undefined) doc.initialStock = roundQuantity(doc.initialStock);
+      if (doc.uomQuantity !== undefined) doc.uomQuantity = roundQuantity(doc.uomQuantity);
+      if (doc.rate !== undefined) doc.rate = roundAmount(doc.rate);
+    }
+    return doc;
   }
 
   /**
@@ -450,7 +508,7 @@ export class GodownStockRepository {
       }
     }
 
-    return await GodownStockModel.find(matchQuery)
+    const results = await GodownStockModel.find(matchQuery)
       .populate("godownId", "godownId name type country zone state district pincode isActive godownManagerId supervisorId assistantId billingUserId")
       .populate("companyGodownId", "godownId name type country zone state district pincode isActive godownManagerId supervisorId assistantId billingUserId")
       .populate("itemId", "name itemCode itemGroupId defaultUomId defaultPerId")
@@ -460,6 +518,14 @@ export class GodownStockRepository {
       .populate("stockTransferId", "sourceItems destinationItems")
       .sort({ updatedAt: -1 })
       .lean();
+
+    return results.map((s: any) => ({
+      ...s,
+      currentStock: roundQuantity(s.currentStock),
+      initialStock: roundQuantity(s.initialStock),
+      uomQuantity: roundQuantity(s.uomQuantity),
+      rate: roundRate(s.rate),
+    }));
   }
 
   /**
@@ -475,6 +541,7 @@ export class GodownStockRepository {
     const godownObjectId = typeof godownId === "string" ? generateObjectId(godownId) : godownId;
     const itemObjectId = typeof itemId === "string" ? generateObjectId(itemId) : itemId;
     const adminObjectId = adminId ? (typeof adminId === "string" ? generateObjectId(adminId) : adminId) : undefined;
+    const roundedDelta = roundQuantity(quantityDelta);
 
     try {
       const existing = await GodownStockModel.findOne({
@@ -484,7 +551,7 @@ export class GodownStockRepository {
       }).sort({ updatedAt: -1 });
 
       if (existing) {
-        existing.currentStock += quantityDelta;
+        existing.currentStock = roundQuantity(existing.currentStock + roundedDelta);
         if (adminObjectId) existing.updatedBy = adminObjectId as any;
         await existing.save({ session });
         return existing.toObject();
@@ -495,8 +562,8 @@ export class GodownStockRepository {
           {
             godownId: godownObjectId,
             itemId: itemObjectId,
-            currentStock: quantityDelta,
-            initialStock: quantityDelta,
+            currentStock: roundedDelta,
+            initialStock: roundedDelta,
             batchNo: "",
             sourceType: StockSourceType.MANUAL,
             ...(adminObjectId ? { updatedBy: adminObjectId as any, createdBy: adminObjectId as any } : {}),
@@ -528,7 +595,7 @@ export class GodownStockRepository {
       isDeleted: false,
     }).lean();
 
-    return stocks.reduce((acc, s) => acc + (s.currentStock || 0), 0);
+    return roundQuantity(stocks.reduce((acc, s) => acc + (s.currentStock || 0), 0));
   }
 
   /**
@@ -537,12 +604,20 @@ export class GodownStockRepository {
   async getStocksByGodown(godownId: string | Types.ObjectId) {
     const godownObjectId = typeof godownId === "string" ? generateObjectId(godownId) : godownId;
 
-    return await GodownStockModel.find({ godownId: godownObjectId, isDeleted: false })
+    const stocks = await GodownStockModel.find({ godownId: godownObjectId, isDeleted: false })
       .populate("godownId", "godownId name type country zone state district pincode isActive godownManagerId supervisorId assistantId billingUserId")
       .populate("companyGodownId", "godownId name type country zone state district pincode isActive godownManagerId supervisorId assistantId billingUserId")
       .populate("itemId", "name itemCode defaultUomId defaultPerId")
       .populate("uomId", "name symbol")
       .populate("perId", "name symbol multiplier")
       .lean();
+
+    return stocks.map((s: any) => ({
+      ...s,
+      currentStock: roundQuantity(s.currentStock),
+      initialStock: roundQuantity(s.initialStock),
+      uomQuantity: roundQuantity(s.uomQuantity),
+      rate: roundRate(s.rate),
+    }));
   }
 }

@@ -189,13 +189,13 @@ export class UpdateStockTransferUseCase {
           throw new HttpException(403, ERROR_MESSAGES.GODOWN_ACCESS_DENIED, ERROR_CODES.GODOWN_ACCESS_DENIED);
         }
 
-        const requestedQty = Number(src.quantity);
+        const requestedQty = Number(Number(src.quantity).toFixed(3));
         if (requestedQty <= 0) {
           throw new HttpException(400, "Source quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
         }
 
         const stockDocId = stockDoc._id.toString();
-        const availableStockIncludingRevert = Number(stockDoc.currentStock) + (oldQtyByStockId.get(stockDocId) || 0);
+        const availableStockIncludingRevert = Number((Number(stockDoc.currentStock) + (oldQtyByStockId.get(stockDocId) || 0)).toFixed(3));
 
         const srcDcNo = (stockDoc.dcNo || stockDoc.batchNo || "").trim();
         const srcLotNo = (stockDoc.lotNo || "").trim();
@@ -209,10 +209,10 @@ export class UpdateStockTransferUseCase {
         }
 
         // Validate UOM quantity
-        const availableUomStock = Number(stockDoc.uomQuantity || 0) + (oldUomQtyByStockId.get(stockDocId) || 0);
+        const availableUomStock = Number((Number(stockDoc.uomQuantity || 0) + (oldUomQtyByStockId.get(stockDocId) || 0)).toFixed(3));
         let sourceUomQty = 1;
         if (src.uomQuantity !== undefined) {
-          const reqUomQty = Number(src.uomQuantity);
+          const reqUomQty = Number(Number(src.uomQuantity).toFixed(3));
           if (reqUomQty <= 0) {
             throw new HttpException(400, "Source UOM quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
           }
@@ -225,10 +225,10 @@ export class UpdateStockTransferUseCase {
           }
           sourceUomQty = reqUomQty;
         } else if (stockDoc.uomQuantity !== undefined && stockDoc.uomQuantity > 0) {
-          sourceUomQty = Number(stockDoc.uomQuantity);
+          sourceUomQty = Number(Number(stockDoc.uomQuantity).toFixed(3));
         }
 
-        totalSourceQuantity += requestedQty;
+        totalSourceQuantity = Number((totalSourceQuantity + requestedQty).toFixed(3));
 
         const sourceItemId = (stockDoc.itemId?._id || stockDoc.itemId).toString();
         const sourceGodownId = (sourceGodown._id || sourceGodown).toString();
@@ -280,17 +280,17 @@ export class UpdateStockTransferUseCase {
 
         const destUomRaw = dest.uomId || destItem.defaultUomId;
         const uomId = destUomRaw ? ((destUomRaw as any)._id || destUomRaw).toString() : undefined;
-        const uomQuantity = dest.uomQuantity !== undefined ? Number(dest.uomQuantity) : 1;
+        const uomQuantity = dest.uomQuantity !== undefined ? Number(Number(dest.uomQuantity).toFixed(3)) : 1;
 
         const destPerRaw = dest.perId || destItem.defaultPerId;
         const perId = destPerRaw ? ((destPerRaw as any)._id || destPerRaw).toString() : undefined;
 
-        const destQty = Number(dest.quantity);
+        const destQty = Number(Number(dest.quantity).toFixed(3));
         if (destQty <= 0) {
           throw new HttpException(400, "Destination quantity must be greater than zero", ERROR_CODES.VALIDATION_ERROR);
         }
 
-        totalDestinationQuantity += destQty;
+        totalDestinationQuantity = Number((totalDestinationQuantity + destQty).toFixed(3));
 
         const newDcNo = (dest.dcNo || dest.batchNo || "").trim();
         const newLotNo = (dest.lotNo || "").trim();
@@ -310,7 +310,7 @@ export class UpdateStockTransferUseCase {
           uomId,
           uomQuantity,
           perId,
-          rate: dest.rate !== undefined ? Number(dest.rate) : 0,
+          rate: dest.rate !== undefined ? Number(Number(dest.rate).toFixed(2)) : 0,
         });
       }
 
@@ -319,7 +319,7 @@ export class UpdateStockTransferUseCase {
         // A. Revert old destination
         for (const dest of existingTransfer.destinationItems || []) {
           const destItemId = (dest.itemId?._id || dest.itemId).toString();
-          const destQty = Number(dest.quantity) || 0;
+          const destQty = Number(Number(dest.quantity || 0).toFixed(3));
           await this.itemRepository.adjustStockQuantity(destItemId, -destQty, session);
         }
         await this.godownStockRepository.deleteByStockTransferId(existingTransfer._id, reqAdmin.userId, session);
@@ -328,8 +328,8 @@ export class UpdateStockTransferUseCase {
         for (const src of existingTransfer.sourceItems || []) {
           const srcStockId = (src.godownStockId?._id || src.godownStockId).toString();
           const srcItemId = (src.itemId?._id || src.itemId).toString();
-          const srcQty = Number(src.quantity) || 0;
-          const srcUomQty = Number(src.uomQuantity) || 0;
+          const srcQty = Number(Number(src.quantity || 0).toFixed(3));
+          const srcUomQty = Number(Number(src.uomQuantity || 0).toFixed(3));
 
           await this.godownStockRepository.increaseStock(srcStockId, srcQty, reqAdmin.userId, session, srcUomQty);
           await this.itemRepository.adjustStockQuantity(srcItemId, srcQty, session);

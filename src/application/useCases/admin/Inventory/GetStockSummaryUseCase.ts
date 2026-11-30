@@ -293,9 +293,9 @@ export class GetStockSummaryUseCase {
             const particulars = parts.join(" ");
 
             const bUomQty = Number((b.uomQuantity || 0).toFixed(3));
-            itemQuantity += b.quantity;
-            itemUomQuantity += bUomQty;
-            itemValue += b.value;
+            itemQuantity = Number((itemQuantity + b.quantity).toFixed(3));
+            itemUomQuantity = Number((itemUomQuantity + bUomQty).toFixed(3));
+            itemValue = Number((itemValue + b.value).toFixed(2));
 
             batchDTOs.push({
               dcNo: dcVal,
@@ -382,9 +382,9 @@ export class GetStockSummaryUseCase {
 
         const grpEntry = groupMap.get(grpId)!;
         grpEntry.items.push(itemDTO);
-        grpEntry.totalQuantity += itemQuantity;
-        grpEntry.totalUomQuantity += itemUomQuantity;
-        grpEntry.totalValue += itemValue;
+        grpEntry.totalQuantity = Number((grpEntry.totalQuantity + itemQuantity).toFixed(3));
+        grpEntry.totalUomQuantity = Number((grpEntry.totalUomQuantity + itemUomQuantity).toFixed(3));
+        grpEntry.totalValue = Number((grpEntry.totalValue + itemValue).toFixed(2));
       }
 
       // 7. Format Groups and Grand Total
@@ -406,9 +406,9 @@ export class GetStockSummaryUseCase {
         // Sort items inside group alphabetically
         grp.items.sort((a, b) => a.itemName.localeCompare(b.itemName));
 
-        grandTotalQty += grp.totalQuantity;
-        grandTotalUomQty += grp.totalUomQuantity;
-        grandTotalVal += grp.totalValue;
+        grandTotalQty = Number((grandTotalQty + grp.totalQuantity).toFixed(3));
+        grandTotalUomQty = Number((grandTotalUomQty + grp.totalUomQuantity).toFixed(3));
+        grandTotalVal = Number((grandTotalVal + grp.totalValue).toFixed(2));
         totalItemCount += grp.items.length;
 
         groupDTOs.push({
