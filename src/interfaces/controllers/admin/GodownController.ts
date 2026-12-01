@@ -17,8 +17,6 @@ import {
   Next,
 } from "@/application/decorators/HttpParams";
 import {
-  ROLE_GUARD_ALL,
-  ROLE_GUARD_TILL_MID_LEVEL_ADMIN,
   ROLE_GUARD_ONLY_SUPERADMIN,
 } from "@/shared/constants/adminRoleGuardType";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
@@ -79,7 +77,7 @@ export class GodownController {
   @Post("/create")
   @ValidateSchema(CreateGodownRouteSchema)
   @IsAdminAuthenticated()
-  @AdminRoleGuard(ROLE_GUARD_TILL_MID_LEVEL_ADMIN)
+  @AdminRoleGuard(ROLE_GUARD_ONLY_SUPERADMIN)
   public async createGodown(
     @Body() body: CreateGodownDTO,
     @ReqAdmin() reqAdmin: ReqAdminDTO,
@@ -107,7 +105,7 @@ export class GodownController {
   @Patch("/update/:id")
   @ValidateSchema(UpdateGodownRouteSchema)
   @IsAdminAuthenticated()
-  @AdminRoleGuard(ROLE_GUARD_TILL_MID_LEVEL_ADMIN)
+  @AdminRoleGuard(ROLE_GUARD_ONLY_SUPERADMIN)
   public async updateGodown(
     @Params() params: GetGodownParamsDTO,
     @Body() body: UpdateGodownDTO,
@@ -140,7 +138,7 @@ export class GodownController {
   @Get("/get-a-godown/:id")
   @ValidateSchema(GetAGodownRouteSchema)
   @IsAdminAuthenticated()
-  @AdminRoleGuard(ROLE_GUARD_ALL)
+  @AdminRoleGuard(ROLE_GUARD_ONLY_SUPERADMIN)
   public async getAGodown(
     @Params() params: GetGodownParamsDTO,
     @ReqAdmin() reqAdmin: ReqAdminDTO,
@@ -168,7 +166,7 @@ export class GodownController {
   @Get("/stock/:id")
   @ValidateSchema(GetAGodownRouteSchema)
   @IsAdminAuthenticated()
-  @AdminRoleGuard(ROLE_GUARD_ALL)
+  @AdminRoleGuard(ROLE_GUARD_ONLY_SUPERADMIN)
   public async getGodownStock(
     @Params() params: GetGodownParamsDTO,
     @ReqAdmin() reqAdmin: ReqAdminDTO,
@@ -196,7 +194,7 @@ export class GodownController {
   @Get("/get-godown-list")
   @ValidateSchema(GetGodownListRouteSchema)
   @IsAdminAuthenticated()
-  @AdminRoleGuard(ROLE_GUARD_ALL)
+  @AdminRoleGuard(ROLE_GUARD_ONLY_SUPERADMIN)
   public async getGodownList(
     @Query() query: GetGodownListQueryDTO,
     @ReqAdmin() reqAdmin: ReqAdminDTO,
@@ -224,7 +222,7 @@ export class GodownController {
   @Patch("/update-is-active")
   @ValidateSchema(UpdateGodownIsActiveRouteSchema)
   @IsAdminAuthenticated()
-  @AdminRoleGuard(ROLE_GUARD_TILL_MID_LEVEL_ADMIN)
+  @AdminRoleGuard(ROLE_GUARD_ONLY_SUPERADMIN)
   public async updateGodownIsActive(
     @Body() body: UpdateGodownIsActiveDTO,
     @ReqAdmin() reqAdmin: ReqAdminDTO,
@@ -255,7 +253,7 @@ export class GodownController {
   @Delete("/delete/:id")
   @ValidateSchema(DeleteGodownRouteSchema)
   @IsAdminAuthenticated()
-  @AdminRoleGuard(ROLE_GUARD_TILL_MID_LEVEL_ADMIN)
+  @AdminRoleGuard(ROLE_GUARD_ONLY_SUPERADMIN)
   public async deleteGodown(
     @Params() params: GetGodownParamsDTO,
     @ReqAdmin() reqAdmin: ReqAdminDTO,
