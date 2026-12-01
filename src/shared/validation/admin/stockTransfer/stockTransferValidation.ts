@@ -108,9 +108,17 @@ export const GetStockTransferListRouteSchema = z.object({
   query: z.object({
     page: z.preprocess((val) => (val ? Number(val) : 1), z.number().int().min(1).default(1)),
     limit: z.preprocess((val) => (val ? Number(val) : 20), z.number().int().min(1).max(100).default(20)),
-    fromDate: z.string().optional(),
-    toDate: z.string().optional(),
+    fromDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "Invalid start date").optional(),
+    toDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "Invalid end date").optional(),
     godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID").optional(),
+    sourceItemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid source item ID").optional(),
+    destinationItemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid destination item ID").optional(),
+    isGst: z.preprocess((value) => {
+      if (value === undefined || value === null || value === "") return undefined;
+      if (value === true || value === "true") return true;
+      if (value === false || value === "false") return false;
+      return value;
+    }, z.boolean().optional()),
     search: z.string().trim().optional(),
   }),
 });

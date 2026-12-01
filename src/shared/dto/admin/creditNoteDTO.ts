@@ -74,6 +74,8 @@ export interface GetCreditNoteListQueryDTO {
   creditNoteTypeId?: string;
   companyGodownId?: string;
   godownId?: string;
+  itemId?: string;
+  isGstBill?: boolean;
   fromDate?: string;
   toDate?: string;
   startDate?: string;

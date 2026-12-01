@@ -96,19 +96,21 @@ export class GetSaleListUseCase {
       }
 
       // Date range filters
+      if (dto.itemId) {
+        query.$and = query.$and || [];
+        query.$and.push({ $or: [{ itemId: generateObjectId(dto.itemId) }, { "items.itemId": generateObjectId(dto.itemId) }] });
+      }
+      if (dto.isGstBill !== undefined) query.isGstBill = dto.isGstBill;
+
       const fromDate = dto.fromDate || dto.startDate;
       const toDate = dto.toDate || dto.endDate;
-      if (fromDate || toDate) {
-        query.date = {};
-        if (fromDate) {
-          query.date.$gte = new Date(fromDate);
-        }
-        if (toDate) {
-          const end = new Date(toDate);
-          end.setHours(23, 59, 59, 999);
-          query.date.$lte = end;
-        }
-      }
+      const now = new Date();
+      const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1);
+      const defaultTo = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const effectiveFrom = fromDate ? new Date(fromDate) : defaultFrom;
+      const effectiveTo = toDate ? new Date(toDate) : new Date(defaultTo.getTime() - 1);
+      if (toDate) effectiveTo.setHours(23, 59, 59, 999);
+      query.date = { $gte: effectiveFrom, $lte: effectiveTo };
 
       // Search keyword filter
       if (dto.search && dto.search.trim().length > 0) {
@@ -130,7 +132,7 @@ export class GetSaleListUseCase {
         }
 
         if (query.$or) {
-          query.$and = [{ $or: query.$or }, { $or: searchConditions }];
+          query.$and = [...(query.$and || []), { $or: query.$or }, { $or: searchConditions }];
           delete query.$or;
         } else {
           query.$or = searchConditions;

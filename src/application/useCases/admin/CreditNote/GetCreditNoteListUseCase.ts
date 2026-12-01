@@ -95,7 +95,7 @@ export class GetCreditNoteListUseCase {
           { "items.lotNo": searchRegex },
         ];
         if (query.$or) {
-          query.$and = [{ $or: query.$or }, { $or: searchConditions }];
+          query.$and = [...(query.$and || []), { $or: query.$or }, { $or: searchConditions }];
           delete query.$or;
         } else {
           query.$or = searchConditions;
@@ -111,17 +111,21 @@ export class GetCreditNoteListUseCase {
         query.purchaseTypeId = generateObjectId(typeId);
       }
 
+      if (dto.itemId) {
+        query.$and = query.$and || [];
+        query.$and.push({ $or: [{ itemId: generateObjectId(dto.itemId) }, { "items.itemId": generateObjectId(dto.itemId) }] });
+      }
+      if (dto.isGstBill !== undefined) query.isGstBill = dto.isGstBill;
+
       const startDate = dto.startDate || dto.fromDate;
       const endDate = dto.endDate || dto.toDate;
-      if (startDate || endDate) {
-        query.date = {};
-        if (startDate) query.date.$gte = new Date(startDate);
-        if (endDate) {
-          const end = new Date(endDate);
-          end.setHours(23, 59, 59, 999);
-          query.date.$lte = end;
-        }
-      }
+      const now = new Date();
+      const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1);
+      const defaultTo = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const effectiveFrom = startDate ? new Date(startDate) : defaultFrom;
+      const effectiveTo = endDate ? new Date(endDate) : new Date(defaultTo.getTime() - 1);
+      if (endDate) effectiveTo.setHours(23, 59, 59, 999);
+      query.date = { $gte: effectiveFrom, $lte: effectiveTo };
 
       const totalCount = await this.creditNoteRepository.countCreditNotes(query);
       const totalPages = Math.ceil(totalCount / limit) || (totalCount === 0 ? 0 : 1);

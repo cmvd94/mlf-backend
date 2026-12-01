@@ -123,6 +123,8 @@ export const GetCreditNoteListRouteSchema = z.object({
     creditNoteTypeId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Credit Note Type ID").optional(),
     companyGodownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Company Godown ID").optional(),
     godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID").optional(),
+    itemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Item ID").optional(),
+    isGstBill: z.preprocess((v) => v === "true" ? true : v === "false" ? false : v, z.boolean().optional()),
     fromDate: z.string().optional(),
     toDate: z.string().optional(),
     startDate: z.string().optional(),

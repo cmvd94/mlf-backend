@@ -164,7 +164,13 @@ export const GetPurchaseOrderListRouteSchema = z.object({
     purchaseTypeId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Purchase Type ID").optional(),
     godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID").optional(),
     companyGodownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Company Godown ID").optional(),
-    startDate: z.string().optional(),
-    endDate: z.string().optional(),
+    startDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "Invalid start date").optional(),
+    endDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "Invalid end date").optional(),
+    isGstBill: z.preprocess((value) => {
+      if (value === undefined || value === null || value === "") return undefined;
+      if (value === true || value === "true") return true;
+      if (value === false || value === "false") return false;
+      return value;
+    }, z.boolean().optional()),
   }),
 });

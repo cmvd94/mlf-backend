@@ -73,19 +73,30 @@ export class GetStockTransferListUseCase {
         ];
       }
 
-      // Date range filter
-      if (dto.fromDate || dto.toDate) {
-        filterQuery.date = {};
-        if (dto.fromDate) {
-          const from = new Date(dto.fromDate);
-          from.setHours(0, 0, 0, 0);
-          filterQuery.date.$gte = from;
-        }
-        if (dto.toDate) {
-          const to = new Date(dto.toDate);
-          to.setHours(23, 59, 59, 999);
-          filterQuery.date.$lte = to;
-        }
+      if (dto.sourceItemId) {
+        filterQuery["sourceItems.itemId"] = generateObjectId(dto.sourceItemId);
+      }
+      if (dto.destinationItemId) {
+        filterQuery["destinationItems.itemId"] = generateObjectId(dto.destinationItemId);
+      }
+      if (dto.isGst !== undefined) {
+        filterQuery.isGst = dto.isGst;
+      }
+
+      // Default list fetch is scoped to this month; an explicit range includes its full end date.
+      const now = new Date();
+      let fromDate = dto.fromDate ? new Date(dto.fromDate) : undefined;
+      let toDate = dto.toDate ? new Date(dto.toDate) : undefined;
+      if (!fromDate && !toDate) {
+        fromDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+        toDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 1);
+      }
+      filterQuery.date = {};
+      if (fromDate) {
+        filterQuery.date.$gte = new Date(Date.UTC(fromDate.getUTCFullYear(), fromDate.getUTCMonth(), fromDate.getUTCDate()));
+      }
+      if (toDate) {
+        filterQuery.date.$lte = new Date(Date.UTC(toDate.getUTCFullYear(), toDate.getUTCMonth(), toDate.getUTCDate() + 1) - 1);
       }
 
       // Search filter (by transferNumber or narration or batchNo)

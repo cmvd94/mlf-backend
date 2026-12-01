@@ -51,6 +51,8 @@ export interface GetProformaInvoiceListQueryDTO {
   partyId?: string;
   godownId?: string;
   companyGodownId?: string;
+  itemId?: string;
+  isGstBill?: boolean;
   fromDate?: string;
   toDate?: string;
   startDate?: string;

@@ -11,6 +11,7 @@ import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
 import HttpException from "@/shared/exceptions/HttpException";
 import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
+import { parseVoucherDate } from "@/shared/utils/formatUtils";
 
 @injectable()
 export class GetProcessProgramListUseCase {
@@ -103,20 +104,16 @@ export class GetProcessProgramListUseCase {
         ];
       }
 
-      // Date range filter
-      if (dto.fromDate || dto.toDate) {
-        filterQuery.date = {};
-        if (dto.fromDate) {
-          const from = new Date(dto.fromDate);
-          from.setHours(0, 0, 0, 0);
-          filterQuery.date.$gte = from;
-        }
-        if (dto.toDate) {
-          const to = new Date(dto.toDate);
-          to.setHours(23, 59, 59, 999);
-          filterQuery.date.$lte = to;
-        }
-      }
+      // Default the initial list to the current calendar month; explicit dates override either bound.
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const from = dto.fromDate ? parseVoucherDate(dto.fromDate) : monthStart;
+      const to = dto.toDate ? parseVoucherDate(dto.toDate) : new Date(nextMonthStart.getTime() - 1);
+      if (dto.fromDate) from.setUTCHours(0, 0, 0, 0);
+      if (dto.toDate) to.setUTCHours(23, 59, 59, 999);
+      filterQuery.date = { $gte: from, $lte: to };
+      if (dto.itemId) filterQuery["items.itemId"] = generateObjectId(dto.itemId);
 
       // Search filter
       if (dto.search && dto.search.trim().length > 0) {

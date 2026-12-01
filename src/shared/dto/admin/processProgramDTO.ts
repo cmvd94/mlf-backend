@@ -93,4 +93,5 @@ export interface GetProcessProgramListQueryDTO {
   companyGodownId?: string;
   search?: string;
   isGst?: boolean | string;
+  itemId?: string;
 }

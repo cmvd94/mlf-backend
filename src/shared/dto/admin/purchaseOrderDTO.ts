@@ -73,4 +73,5 @@ export interface GetPurchaseOrderListQueryDTO {
   companyGodownId?: string;
   startDate?: string;
   endDate?: string;
+  isGstBill?: boolean;
 }

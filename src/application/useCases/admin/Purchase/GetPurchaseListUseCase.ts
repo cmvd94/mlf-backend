@@ -122,10 +122,22 @@ export class GetPurchaseListUseCase {
         query.purchaseTypeId = generateObjectId(dto.purchaseTypeId);
       }
 
-      if (dto.startDate || dto.endDate) {
-        query.date = {};
-        if (dto.startDate) query.date.$gte = new Date(dto.startDate);
-        if (dto.endDate) query.date.$lte = new Date(dto.endDate);
+      const now = new Date();
+      let startDate = dto.startDate ? new Date(dto.startDate) : undefined;
+      let endDate = dto.endDate ? new Date(dto.endDate) : undefined;
+      if (!startDate && !endDate) {
+        startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+        endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 1);
+      }
+      query.date = {};
+      if (startDate) {
+        query.date.$gte = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate()));
+      }
+      if (endDate) {
+        query.date.$lte = new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate() + 1) - 1);
+      }
+      if (dto.isGstBill !== undefined) {
+        query.isGstBill = dto.isGstBill;
       }
 
       const totalCount = await this.purchaseRepository.countPurchases(query);

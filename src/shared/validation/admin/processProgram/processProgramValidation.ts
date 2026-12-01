@@ -141,6 +141,7 @@ export const GetProcessProgramListRouteSchema = z.object({
     godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID").optional(),
     companyGodownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Company Godown ID").optional(),
     search: z.string().trim().optional(),
+    itemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Item ID").optional(),
     isGst: z.preprocess((val) => {
       if (val === undefined || val === null || val === "") return undefined;
       if (val === "true" || val === true) return true;

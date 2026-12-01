@@ -27,6 +27,7 @@ import {
   CreatePurchaseRouteSchema,
   DeletePurchaseRouteSchema,
   GetPurchaseByIdRouteSchema,
+  GetPurchaseListRouteSchema,
   UpdatePurchaseRouteSchema,
 } from "@/shared/validation/admin/purchase/purchaseValidation";
 
@@ -96,6 +97,7 @@ export class PurchaseController {
   }
 
   @Get("/list")
+  @ValidateSchema(GetPurchaseListRouteSchema)
   @IsAdminAuthenticated()
   @AdminRoleGuard(ROLE_GUARD_ALL)
   public async getPurchaseList(

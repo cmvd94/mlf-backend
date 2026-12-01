@@ -45,6 +45,9 @@ export interface GetStockTransferListQueryDTO {
   toDate?: string;
   godownId?: string;
   search?: string;
+  sourceItemId?: string;
+  destinationItemId?: string;
+  isGst?: boolean;
 }
 
 export interface GetAvailableStockQueryDTO {
