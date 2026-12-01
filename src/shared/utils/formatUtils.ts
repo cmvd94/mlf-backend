@@ -79,22 +79,76 @@ export const formatDate = (date: Date | string | undefined | null): string => {
 
 /**
  * Parses calendar voucher date consistently to UTC noon to prevent timezone shifts (e.g. 20th becoming 19th).
+ * Supports YYYY-MM-DD (including ISO timestamps) and DD-MM-YYYY / DD/MM/YYYY formats.
  */
 export const parseVoucherDate = (dateInput: string | Date | undefined): Date => {
-  if (!dateInput) return new Date();
+  if (!dateInput) {
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0));
+  }
   if (dateInput instanceof Date) return dateInput;
 
   const str = String(dateInput).trim();
-  const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) {
-    const year = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
-    const day = parseInt(match[3], 10);
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const year = parseInt(isoMatch[1], 10);
+    const month = parseInt(isoMatch[2], 10) - 1;
+    const day = parseInt(isoMatch[3], 10);
     // Setting to UTC noon (12:00:00Z) guarantees no timezone offset (±12h) will cross calendar day boundaries
     return new Date(Date.UTC(year, month, day, 12, 0, 0, 0));
   }
 
+  const dmyMatch = str.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    const day = parseInt(dmyMatch[1], 10);
+    const month = parseInt(dmyMatch[2], 10) - 1;
+    const year = parseInt(dmyMatch[3], 10);
+    const candidate = new Date(Date.UTC(year, month, day, 12, 0, 0, 0));
+    if (
+      candidate.getUTCFullYear() === year &&
+      candidate.getUTCMonth() === month &&
+      candidate.getUTCDate() === day
+    ) {
+      return candidate;
+    }
+  }
+
   const parsed = new Date(str);
-  if (isNaN(parsed.getTime())) return new Date();
+  if (isNaN(parsed.getTime())) {
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0));
+  }
   return parsed;
+};
+
+export interface FinancialYearRange {
+  label: string;
+  start: Date;
+  end: Date;
+}
+
+/**
+ * Returns the Indian financial year cycle (April 1 to March 31 of next year)
+ * for a given date.
+ */
+export const getFinancialYearRange = (dateInput: Date | string): FinancialYearRange => {
+  const date = dateInput instanceof Date ? dateInput : parseVoucherDate(dateInput);
+  const validDate = isNaN(date.getTime()) ? new Date() : date;
+  const year = validDate.getUTCFullYear();
+  const month = validDate.getUTCMonth(); // 0 = Jan, 2 = Mar, 3 = Apr
+  const startYear = month >= 3 ? year : year - 1;
+  const endYear = startYear + 1;
+
+  return {
+    label: `${startYear}-${endYear}`,
+    start: new Date(Date.UTC(startYear, 3, 1, 0, 0, 0, 0)),
+    end: new Date(Date.UTC(endYear, 2, 31, 23, 59, 59, 999)),
+  };
+};
+
+/**
+ * Returns the financial year label (e.g. "2026-2027") for April 1 - March 31 cycle.
+ */
+export const getFinancialYearLabel = (dateInput: Date | string): string => {
+  return getFinancialYearRange(dateInput).label;
 };

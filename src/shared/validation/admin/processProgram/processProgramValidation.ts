@@ -82,6 +82,7 @@ export const ProcessProgramItemSchema = z.object({
 export const CreateProcessProgramRouteSchema = z.object({
   body: z.object({
     type: z.nativeEnum(ProcessProgramType).optional().default(ProcessProgramType.DELIVERY_CHALLAN),
+    companyGodownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Company Godown ID").optional().nullable(),
     programNumber: z.string().trim().optional(),
     dcNumber: z.string().trim().optional(),
     date: z.string().min(1, "Date is required"),
@@ -103,6 +104,7 @@ export const UpdateProcessProgramRouteSchema = z.object({
   }),
   body: z.object({
     type: z.nativeEnum(ProcessProgramType).optional(),
+    companyGodownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Company Godown ID").optional().nullable(),
     programNumber: z.string().trim().optional(),
     dcNumber: z.string().trim().optional(),
     date: z.string().optional(),
@@ -137,6 +139,7 @@ export const GetProcessProgramListRouteSchema = z.object({
     fromDate: z.string().optional(),
     toDate: z.string().optional(),
     godownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Godown ID").optional(),
+    companyGodownId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Company Godown ID").optional(),
     search: z.string().trim().optional(),
     isGst: z.preprocess((val) => {
       if (val === undefined || val === null || val === "") return undefined;

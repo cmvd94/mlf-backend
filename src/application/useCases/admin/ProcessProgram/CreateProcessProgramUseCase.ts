@@ -10,12 +10,14 @@ import {
 } from "@/shared/dto/admin/processProgramDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
-import { compareAdminAndGodownLocation } from "@/shared/utils/godownQueryHelper";
-import { parseVoucherDate } from "@/shared/utils/formatUtils";
+import { compareAdminAndGodownLocation, validateStockModificationAccess } from "@/shared/utils/godownQueryHelper";
+import { getFinancialYearLabel, parseVoucherDate } from "@/shared/utils/formatUtils";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
 import HttpException from "@/shared/exceptions/HttpException";
 import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
+import { GodownType } from "@/domain/entities/admin/Godown";
+import { StockTransferModel } from "@/domain/entities/admin/StockTransfer";
 
 @injectable()
 export class CreateProcessProgramUseCase {
@@ -30,6 +32,50 @@ export class CreateProcessProgramUseCase {
   async execute(dto: CreateProcessProgramDTO, reqAdmin: ReqAdminDTO) {
     try {
       const programType = dto.type || ProcessProgramType.DELIVERY_CHALLAN;
+
+      // 1. Mandatory Company Godown verification & stock modification permission
+      let companyGodownIdInput = dto.companyGodownId;
+      if (!companyGodownIdInput && dto.stockTransferId) {
+        const st: any = await StockTransferModel.findById(dto.stockTransferId);
+        if (st) {
+          companyGodownIdInput =
+            st.sourceItems?.[0]?.companyGodownId?.toString() ||
+            st.companyGodownId?.toString() ||
+            st.sourceItems?.[0]?.sourceGodownId?.toString();
+        }
+      }
+
+      if (!companyGodownIdInput) {
+        throw new HttpException(
+          400,
+          "Company godown is mandatory",
+          ERROR_CODES.COMPANY_GODOWN_REQUIRED
+        );
+      }
+
+      const companyGodown = await this.godownRepository.findGodownById(companyGodownIdInput);
+      if (!companyGodown || companyGodown.isDeleted) {
+        throw new HttpException(404, ERROR_MESSAGES.GODOWN_NOT_FOUND, ERROR_CODES.GODOWN_NOT_FOUND);
+      }
+      if (!companyGodown.isActive) {
+        throw new HttpException(400, ERROR_MESSAGES.GODOWN_INACTIVE, ERROR_CODES.GODOWN_INACTIVE);
+      }
+      if (companyGodown.type !== GodownType.COMPANY_GODOWN) {
+        throw new HttpException(
+          400,
+          "Selected godown must be an active company godown",
+          ERROR_CODES.COMPANY_GODOWN_INVALID
+        );
+      }
+
+      const hasCompanyGodownAccess = validateStockModificationAccess(reqAdmin, companyGodown);
+      if (!hasCompanyGodownAccess) {
+        throw new HttpException(
+          403,
+          ERROR_MESSAGES.STOCK_MODIFICATION_DENIED,
+          ERROR_CODES.GODOWN_ACCESS_DENIED
+        );
+      }
 
       // Auto-populate consignor details from godown if godownId is provided
       let consignorName = dto.consignor?.name?.trim() || "";
@@ -111,9 +157,24 @@ export class CreateProcessProgramUseCase {
         };
       }
 
-      // Sequential program / DC number
+      const programDate = parseVoucherDate(dto.date);
+      const financialYear = getFinancialYearLabel(programDate);
+
+      // Sequential program / DC number (validated per April 1 - March 31 financial year cycle)
       let programNumber = (dto.programNumber || dto.dcNumber || "").trim();
-      if (!programNumber) {
+      if (programNumber) {
+        const duplicate = await this.processProgramRepository.existsProgramNumberInFinancialYear(
+          programNumber,
+          programDate
+        );
+        if (duplicate) {
+          throw new HttpException(
+            409,
+            `Program / DC number '${programNumber}' already exists in financial year ${financialYear}`,
+            ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
+          );
+        }
+      } else {
         let counterKey = "DELIVERY_CHALLAN_NUMBER";
         let prefix = "DC";
         if (programType === ProcessProgramType.KNITTING_PROGRAM) {
@@ -123,8 +184,28 @@ export class CreateProcessProgramUseCase {
           counterKey = "DYEING_PROGRAM_NUMBER";
           prefix = "DP";
         }
-        const seq = await this.counterRepository.getNextSequence(counterKey, this.logger);
-        programNumber = `${prefix}_${seq.toString().padStart(4, "0")}`;
+
+        const maxAttempts = 50;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const seq = await this.counterRepository.getNextSequence(counterKey, this.logger);
+          const candidate = `${prefix}_${seq.toString().padStart(4, "0")}`;
+          const existsInFy = await this.processProgramRepository.existsProgramNumberInFinancialYear(
+            candidate,
+            programDate
+          );
+          if (!existsInFy) {
+            programNumber = candidate;
+            break;
+          }
+        }
+
+        if (!programNumber) {
+          throw new HttpException(
+            409,
+            `Unable to generate unique Program / DC number in financial year ${financialYear}`,
+            ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
+          );
+        }
       }
 
       let totalQuantity = 0;
@@ -189,9 +270,11 @@ export class CreateProcessProgramUseCase {
       await this.processProgramRepository.createProcessProgram({
         _id: programObjectId,
         type: programType,
+        companyGodownId: generateObjectId(companyGodownIdInput) as any,
         programNumber,
         dcNumber: programNumber,
-        date: parseVoucherDate(dto.date),
+        date: programDate,
+        financialYear,
         isGst: Boolean(dto.isGst),
         stockTransferId: dto.stockTransferId ? generateObjectId(dto.stockTransferId) as any : undefined,
         consignor: {

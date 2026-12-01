@@ -52,6 +52,7 @@ export interface ProcessProgramItemDTO {
 
 export interface CreateProcessProgramDTO {
   type?: ProcessProgramType;
+  companyGodownId?: string;
   programNumber?: string;
   dcNumber?: string;
   date: string;
@@ -68,6 +69,7 @@ export interface CreateProcessProgramDTO {
 
 export interface UpdateProcessProgramDTO {
   type?: ProcessProgramType;
+  companyGodownId?: string;
   programNumber?: string;
   dcNumber?: string;
   date?: string;
@@ -88,6 +90,7 @@ export interface GetProcessProgramListQueryDTO {
   fromDate?: string;
   toDate?: string;
   godownId?: string;
+  companyGodownId?: string;
   search?: string;
   isGst?: boolean | string;
 }

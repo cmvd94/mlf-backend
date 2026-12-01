@@ -271,7 +271,7 @@ export const ERROR_MESSAGES = {
 
   // Delivery Challan Specific
   DELIVERY_CHALLAN_NOT_FOUND: "Delivery challan not found",
-  DC_NUMBER_ALREADY_EXISTS: "Delivery challan number already exists",
+  DC_NUMBER_ALREADY_EXISTS: "Delivery challan number already exists in this financial year",
   DELIVERY_CHALLAN_CANNOT_EDIT_LINKED: "Delivery challans generated from Stock Transfer cannot be edited directly. Please edit the Stock Transfer instead.",
   DELIVERY_CHALLAN_CANNOT_DELETE_LINKED: "Delivery challans generated from Stock Transfer cannot be deleted directly. Please delete the Stock Transfer instead.",
 

@@ -13,7 +13,7 @@ import { CreateStockTransferDTO } from "@/shared/dto/admin/stockTransferDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
 import { compareAdminAndGodownLocation, validateStockModificationAccess, validateStockModificationAccessWithFetch } from "@/shared/utils/godownQueryHelper";
-import { parseVoucherDate } from "@/shared/utils/formatUtils";
+import { getFinancialYearLabel, parseVoucherDate } from "@/shared/utils/formatUtils";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
 import { withTransaction } from "@/shared/utils/withTransaction";
@@ -326,6 +326,9 @@ export class CreateStockTransferUseCase {
         let deliveryChallanId: any = undefined;
 
         // If generateDc is true, generate DeliveryChallan document
+        const voucherDate = parseVoucherDate(dto.date);
+        const financialYear = getFinancialYearLabel(voucherDate);
+
         if (shouldGenerateDc) {
           const sourceGodownDoc = await this.godownRepository.findGodownById(preparedSourceItems[0].sourceGodownId);
           const primaryDest = preparedDestItems[0];
@@ -333,8 +336,27 @@ export class CreateStockTransferUseCase {
 
           let dcNumber = (primaryDest.dcNo || "").trim();
           if (!dcNumber) {
-            const dcSeq = await this.counterRepository.getNextSequence("DELIVERY_CHALLAN_NUMBER", this.logger, session);
-            dcNumber = `DC_${dcSeq.toString().padStart(4, "0")}`;
+            for (let attempt = 0; attempt < 50; attempt++) {
+              const dcSeq = await this.counterRepository.getNextSequence("DELIVERY_CHALLAN_NUMBER", this.logger, session);
+              const candidate = `DC_${dcSeq.toString().padStart(4, "0")}`;
+              const existsInFy = await this.deliveryChallanRepository.existsProgramNumberInFinancialYear(
+                candidate,
+                voucherDate,
+                undefined,
+                session
+              );
+              if (!existsInFy) {
+                dcNumber = candidate;
+                break;
+              }
+            }
+            if (!dcNumber) {
+              throw new HttpException(
+                409,
+                `Unable to generate unique Delivery Challan number in financial year ${financialYear}`,
+                ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
+              );
+            }
           }
 
           let totalDcQuantity = 0;
@@ -373,13 +395,17 @@ export class CreateStockTransferUseCase {
           }
 
           const challanObjectId = generateObjectId();
+          const primaryCompanyGodownId =
+            preparedSourceItems[0]?.companyGodownId || sourceGodownDoc?._id;
           await this.deliveryChallanRepository.createDeliveryChallan(
             {
               _id: challanObjectId,
               type: ProcessProgramType.DELIVERY_CHALLAN,
+              companyGodownId: primaryCompanyGodownId,
               programNumber: dcNumber,
               dcNumber,
-              date: parseVoucherDate(dto.date),
+              date: voucherDate,
+              financialYear,
               isGst: Boolean(dto.isGst),
               stockTransferId: transferObjectId,
               consignor: {
@@ -417,7 +443,7 @@ export class CreateStockTransferUseCase {
           {
             _id: transferObjectId,
             transferNumber,
-            date: parseVoucherDate(dto.date),
+            date: voucherDate,
             sourceItems: calculatedSourceItems,
             destinationItems: calculatedDestinationItems,
             totalSourceQuantity,

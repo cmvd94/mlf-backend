@@ -4,7 +4,9 @@ import { PurchaseModel } from "@/domain/entities/admin/Purchase";
 import { GodownStockModel, StockSourceType } from "@/domain/entities/admin/GodownStock";
 import { GodownModel, GodownType } from "@/domain/entities/admin/Godown";
 import { ItemModel } from "@/domain/entities/admin/Item";
-import { roundAmount, roundQuantity, roundRate } from "@/shared/utils/formatUtils";
+import { ProcessProgramModel } from "@/domain/entities/admin/ProcessProgram";
+import { StockTransferModel } from "@/domain/entities/admin/StockTransfer";
+import { getFinancialYearLabel, roundAmount, roundQuantity, roundRate } from "@/shared/utils/formatUtils";
 
 @injectable()
 export class InitializeOnStartup {
@@ -18,7 +20,114 @@ export class InitializeOnStartup {
     await this.backfillPurchaseGodownStocks();
     await this.reconcileItemStocks();
     await this.sanitizeGodownStockDecimals();
+    await this.backfillProcessProgramCompanyGodown();
+    await this.backfillProcessProgramFinancialYear();
     this.logger.info("Server initialization tasks completed.");
+  }
+
+  private async backfillProcessProgramFinancialYear() {
+    try {
+      const programsWithoutFy = await ProcessProgramModel.find({
+        $or: [
+          { financialYear: { $exists: false } },
+          { financialYear: null },
+          { financialYear: "" },
+        ],
+      }).select("_id date createdAt");
+
+      let updatedCount = 0;
+      for (const prog of programsWithoutFy) {
+        const fy = getFinancialYearLabel(prog.date || prog.createdAt || new Date());
+        await ProcessProgramModel.updateOne(
+          { _id: prog._id },
+          { $set: { financialYear: fy } }
+        );
+        updatedCount++;
+      }
+
+      if (updatedCount > 0) {
+        this.logger.info(`Backfilled financialYear for ${updatedCount} ProcessProgram documents.`);
+      }
+
+      // Ensure legacy global unique index on programNumber is replaced by (programNumber, financialYear)
+      const indexes = await ProcessProgramModel.collection.indexes();
+      let droppedLegacyIndex = false;
+      for (const idx of indexes) {
+        if (
+          idx.name &&
+          idx.name !== "_id_" &&
+          idx.unique &&
+          idx.key &&
+          idx.key.programNumber === 1 &&
+          !idx.key.financialYear
+        ) {
+          await ProcessProgramModel.collection.dropIndex(idx.name);
+          droppedLegacyIndex = true;
+          this.logger.info(`Dropped legacy unique index ${idx.name} on ProcessProgram.`);
+        }
+      }
+      if (droppedLegacyIndex) {
+        await ProcessProgramModel.syncIndexes();
+        this.logger.info("Synced ProcessProgram indexes with financialYear scope.");
+      }
+    } catch (err) {
+      this.logger.warn(`Could not backfill ProcessProgram financialYear or sync indexes: ${err}`);
+    }
+  }
+
+  private async backfillProcessProgramCompanyGodown() {
+    try {
+      const programsWithoutCompany = await ProcessProgramModel.find({
+        $or: [{ companyGodownId: { $exists: false } }, { companyGodownId: null }],
+        isDeleted: false,
+      });
+
+      let updatedCount = 0;
+      for (const prog of programsWithoutCompany) {
+        let candidate: any = prog.consignor?.godownId;
+        if (!candidate && prog.stockTransferId) {
+          const st: any = await StockTransferModel.findById(prog.stockTransferId);
+          if (st) {
+            candidate = st.sourceItems?.[0]?.companyGodownId || st.companyGodownId || st.sourceItems?.[0]?.sourceGodownId;
+          }
+        }
+        if (!candidate && prog.knittingDetails?.godownId) {
+          candidate = prog.knittingDetails.godownId;
+        }
+
+        // Verify if candidate is a company godown; if not, fallback to first active company godown
+        let companyGodownIdToSet: any = undefined;
+        if (candidate) {
+          const gDoc = await GodownModel.findById(candidate);
+          if (gDoc && gDoc.type === GodownType.COMPANY_GODOWN) {
+            companyGodownIdToSet = gDoc._id;
+          }
+        }
+
+        if (!companyGodownIdToSet) {
+          const firstCompany = await GodownModel.findOne({
+            type: GodownType.COMPANY_GODOWN,
+            isActive: true,
+            isDeleted: false,
+          });
+          if (firstCompany) {
+            companyGodownIdToSet = firstCompany._id;
+          }
+        }
+
+        if (companyGodownIdToSet) {
+          prog.companyGodownId = companyGodownIdToSet;
+          await prog.save();
+          updatedCount++;
+        }
+      }
+
+      if (updatedCount > 0) {
+        this.logger.info(`Backfilled companyGodownId for ${updatedCount} ProcessProgram documents.`);
+      }
+    } catch (err) {
+      this.logger.warn(`Could not backfill ProcessProgram companyGodownId: ${err}`);
+    }
   }
 
   private async sanitizeGodownStockDecimals() {

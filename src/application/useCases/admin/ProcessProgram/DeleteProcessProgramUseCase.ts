@@ -1,16 +1,19 @@
 import { inject, injectable } from "tsyringe";
 import { Logger } from "winston";
 import { ProcessProgramRepository } from "@/infrastructure/repositories/admin/ProcessProgramRepository";
+import { GodownRepository } from "@/infrastructure/repositories/admin/GodownRepository";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
 import HttpException from "@/shared/exceptions/HttpException";
 import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
+import { validateStockModificationAccess } from "@/shared/utils/godownQueryHelper";
 
 @injectable()
 export class DeleteProcessProgramUseCase {
   constructor(
     @inject(ProcessProgramRepository) private processProgramRepository: ProcessProgramRepository,
+    @inject(GodownRepository) private godownRepository: GodownRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
@@ -27,6 +30,23 @@ export class DeleteProcessProgramUseCase {
           "Process program generated from Stock Transfer cannot be deleted here. Please delete or manage it in the Stock Transfer module.",
           ERROR_CODES.DELIVERY_CHALLAN_LINKED_TO_STOCK_TRANSFER
         );
+      }
+
+      // Check regional stock modification access on existing company godown
+      if (existing.companyGodownId) {
+        const companyGodown = await this.godownRepository.findGodownById(
+          existing.companyGodownId._id || existing.companyGodownId
+        );
+        if (companyGodown) {
+          const hasAccess = validateStockModificationAccess(reqAdmin, companyGodown);
+          if (!hasAccess) {
+            throw new HttpException(
+              403,
+              ERROR_MESSAGES.STOCK_MODIFICATION_DENIED,
+              ERROR_CODES.GODOWN_ACCESS_DENIED
+            );
+          }
+        }
       }
 
       return await this.processProgramRepository.deleteProcessProgram(id, reqAdmin.userId);

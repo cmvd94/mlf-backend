@@ -25,11 +25,27 @@ export class GetProcessProgramListUseCase {
       // 1. Regional access scope check
       const { query: godownQuery, hasAccess } = generateGodownQuery({}, reqAdmin);
       if (!hasAccess) {
-        throw new HttpException(403, ERROR_MESSAGES.GODOWN_ACCESS_DENIED, ERROR_CODES.GODOWN_ACCESS_DENIED);
+        return {
+          challans: [],
+          programs: [],
+          totalCount: 0,
+          totalPages: 1,
+          currentPage: dto.page || 1,
+        };
       }
 
       const accessibleGodowns = await this.godownRepository.getAllGodownsByQuery(godownQuery);
       const accessibleGodownIds = accessibleGodowns.map((g) => g._id.toString());
+
+      if (reqAdmin.role !== SuperAdmin.SUPER_ADMIN && accessibleGodownIds.length === 0) {
+        return {
+          challans: [],
+          programs: [],
+          totalCount: 0,
+          totalPages: 1,
+          currentPage: dto.page || 1,
+        };
+      }
 
       const filterQuery: any = {
         isDeleted: false,
@@ -45,29 +61,45 @@ export class GetProcessProgramListUseCase {
         filterQuery.isGst = Boolean(dto.isGst);
       }
 
-      // Godown filter
-      if (dto.godownId && dto.godownId.trim().length > 0) {
-        const targetGodown = await this.godownRepository.findGodownById(dto.godownId.trim());
+      // Godown filter (supports companyGodownId or godownId)
+      const targetGodownIdInput = dto.companyGodownId || dto.godownId;
+
+      if (targetGodownIdInput && targetGodownIdInput.trim().length > 0) {
+        const targetGodown = await this.godownRepository.findGodownById(targetGodownIdInput.trim());
         if (!targetGodown || targetGodown.isDeleted) {
-          throw new HttpException(404, ERROR_MESSAGES.GODOWN_NOT_FOUND, ERROR_CODES.GODOWN_NOT_FOUND);
+          return {
+            challans: [],
+            programs: [],
+            totalCount: 0,
+            totalPages: 1,
+            currentPage: dto.page || 1,
+          };
         }
         const canAccess = compareAdminAndGodownLocation(reqAdmin, targetGodown);
         if (!canAccess) {
-          throw new HttpException(403, ERROR_MESSAGES.GODOWN_ACCESS_DENIED, ERROR_CODES.GODOWN_ACCESS_DENIED);
+          return {
+            challans: [],
+            programs: [],
+            totalCount: 0,
+            totalPages: 1,
+            currentPage: dto.page || 1,
+          };
         }
 
-        const godownObjectId = generateObjectId(dto.godownId.trim());
+        const godownObjectId = generateObjectId(targetGodownIdInput.trim());
         filterQuery.$or = [
+          { companyGodownId: godownObjectId },
           { "consignor.godownId": godownObjectId },
           { "consignee.godownId": godownObjectId },
+          { "knittingDetails.godownId": godownObjectId },
         ];
-      } else if (reqAdmin.role !== SuperAdmin.SUPER_ADMIN && accessibleGodownIds.length > 0) {
+      } else if (reqAdmin.role !== SuperAdmin.SUPER_ADMIN) {
         const accessibleObjectIds = accessibleGodownIds.map((id) => generateObjectId(id));
         filterQuery.$or = [
+          { companyGodownId: { $in: accessibleObjectIds } },
           { "consignor.godownId": { $in: accessibleObjectIds } },
           { "consignee.godownId": { $in: accessibleObjectIds } },
-          // Allow manual DC/Program created by same user if not linked to a godown
-          { createdBy: generateObjectId(reqAdmin.userId) },
+          { "knittingDetails.godownId": { $in: accessibleObjectIds } },
         ];
       }
 

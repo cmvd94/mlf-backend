@@ -10,16 +10,100 @@ import {
 } from "@/shared/constants/errorCodesMessages";
 import HttpException from "@/shared/exceptions/HttpException";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
+import {
+  getFinancialYearLabel,
+  getFinancialYearRange,
+  parseVoucherDate,
+} from "@/shared/utils/formatUtils";
 import { ClientSession, Types } from "mongoose";
 
 @injectable()
 export class ProcessProgramRepository {
+  async existsProgramNumberInFinancialYear(
+    programNumber: string,
+    date: Date,
+    excludeId?: string | Types.ObjectId,
+    session?: ClientSession
+  ): Promise<boolean> {
+    const trimmed = (programNumber || "").trim();
+    if (!trimmed) return false;
+
+    const fy = getFinancialYearRange(date);
+    const query: any = {
+      isDeleted: false,
+      $or: [{ programNumber: trimmed }, { dcNumber: trimmed }],
+      $and: [
+        {
+          $or: [
+            { financialYear: fy.label },
+            {
+              $and: [
+                {
+                  $or: [
+                    { financialYear: { $exists: false } },
+                    { financialYear: null },
+                    { financialYear: "" },
+                  ],
+                },
+                {
+                  date: {
+                    $gte: fy.start,
+                    $lte: fy.end,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    if (excludeId) {
+      query._id = {
+        $ne: typeof excludeId === "string" ? generateObjectId(excludeId) : excludeId,
+      };
+    }
+
+    const existing = await ProcessProgramModel.findOne(query)
+      .select("_id")
+      .session(session || null)
+      .lean();
+
+    return Boolean(existing);
+  }
+
   async createProcessProgram(
     data: Partial<ProcessProgram>,
     session?: ClientSession
   ): Promise<Types.ObjectId> {
     try {
-      const created = await ProcessProgramModel.create([data], { session });
+      const docDate = data.date ? new Date(data.date) : parseVoucherDate(undefined);
+      const financialYear = data.financialYear || getFinancialYearLabel(docDate);
+      const docNumber = (data.programNumber || data.dcNumber || "").trim();
+
+      if (docNumber) {
+        const duplicate = await this.existsProgramNumberInFinancialYear(
+          docNumber,
+          docDate,
+          undefined,
+          session
+        );
+        if (duplicate) {
+          throw new HttpException(
+            409,
+            `Program / DC number '${docNumber}' already exists in financial year ${financialYear}`,
+            ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
+          );
+        }
+      }
+
+      const payload: Partial<ProcessProgram> = {
+        ...data,
+        date: docDate,
+        financialYear,
+      };
+
+      const created = await ProcessProgramModel.create([payload], { session });
       if (!created || created.length === 0) {
         throw new HttpException(
           500,
@@ -30,10 +114,14 @@ export class ProcessProgramRepository {
       return created[0]._id;
     } catch (error: any) {
       if (error?.code === 11000) {
-        if (error.keyPattern?.programNumber || error.keyPattern?.dcNumber) {
+        if (
+          error.keyPattern?.programNumber ||
+          error.keyPattern?.dcNumber ||
+          error.keyPattern?.financialYear
+        ) {
           throw new HttpException(
             409,
-            "Program / DC number already exists",
+            "Program / DC number already exists in this financial year",
             ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
           );
         }
@@ -54,6 +142,7 @@ export class ProcessProgramRepository {
   async getProcessProgramById(id: string | Types.ObjectId) {
     const objectId = typeof id === "string" ? generateObjectId(id) : id;
     return await ProcessProgramModel.findOne({ _id: objectId, isDeleted: false })
+      .populate("companyGodownId", "godownId name type country zone state district pincode address gstin phoneNumber")
       .populate("stockTransferId", "transferNumber date")
       .populate("consignor.godownId", "godownId name type country zone state district pincode address gstin phoneNumber")
       .populate("consignee.godownId", "godownId name type country zone state district pincode address gstin phoneNumber")
@@ -78,6 +167,7 @@ export class ProcessProgramRepository {
 
     const [programs, totalCount] = await Promise.all([
       ProcessProgramModel.find(finalQuery)
+        .populate("companyGodownId", "godownId name type country zone state district pincode address gstin phoneNumber")
         .populate("stockTransferId", "transferNumber date")
         .populate("consignor.godownId", "godownId name type country zone state district pincode address gstin phoneNumber")
         .populate("consignee.godownId", "godownId name type country zone state district pincode address gstin phoneNumber")
@@ -115,19 +205,84 @@ export class ProcessProgramRepository {
     session?: ClientSession
   ) {
     const objectId = typeof id === "string" ? generateObjectId(id) : id;
-    const updated = await ProcessProgramModel.findOneAndUpdate(
-      { _id: objectId, isDeleted: false },
-      { $set: data },
-      { new: true, session }
-    );
-    if (!updated) {
+    const existing = await ProcessProgramModel.findOne({ _id: objectId, isDeleted: false })
+      .session(session || null)
+      .lean();
+
+    if (!existing) {
       throw new HttpException(
         404,
         "Process program not found",
         ERROR_CODES.DELIVERY_CHALLAN_NOT_FOUND
       );
     }
-    return updated;
+
+    const effectiveDate = data.date ? new Date(data.date) : new Date(existing.date);
+    const effectiveProgramNumber = (
+      data.programNumber ??
+      data.dcNumber ??
+      existing.programNumber ??
+      ""
+    ).trim();
+    const financialYear = getFinancialYearLabel(effectiveDate);
+
+    if (
+      data.programNumber !== undefined ||
+      data.dcNumber !== undefined ||
+      data.date !== undefined ||
+      !existing.financialYear
+    ) {
+      const duplicate = await this.existsProgramNumberInFinancialYear(
+        effectiveProgramNumber,
+        effectiveDate,
+        objectId,
+        session
+      );
+      if (duplicate) {
+        throw new HttpException(
+          409,
+          `Program / DC number '${effectiveProgramNumber}' already exists in financial year ${financialYear}`,
+          ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
+        );
+      }
+    }
+
+    const updatePayload = {
+      ...data,
+      financialYear,
+    };
+
+    try {
+      const updated = await ProcessProgramModel.findOneAndUpdate(
+        { _id: objectId, isDeleted: false },
+        { $set: updatePayload },
+        { new: true, session }
+      );
+      if (!updated) {
+        throw new HttpException(
+          404,
+          "Process program not found",
+          ERROR_CODES.DELIVERY_CHALLAN_NOT_FOUND
+        );
+      }
+      return updated;
+    } catch (error: any) {
+      if (error?.code === 11000) {
+        if (
+          error.keyPattern?.programNumber ||
+          error.keyPattern?.dcNumber ||
+          error.keyPattern?.financialYear
+        ) {
+          throw new HttpException(
+            409,
+            `Program / DC number '${effectiveProgramNumber}' already exists in financial year ${financialYear}`,
+            ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
+          );
+        }
+      }
+      if (error instanceof HttpException) throw error;
+      throw new Error(`[PROCESS PROGRAM REPOSITORY]: Error updating ProcessProgram: ${error}`);
+    }
   }
 
   // Alias for backward compatibility

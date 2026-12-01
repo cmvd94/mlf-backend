@@ -43,16 +43,7 @@ export const generateGodownQuery = (
   const query: any = { isDeleted: false };
   let hasAccess = handleLocationFilters(dto, reqAdmin);
 
-  if (reqAdmin.role !== SuperAdmin.SUPER_ADMIN) {
-    if (dto.type === GodownType.COMPANY_GODOWN) {
-      throw new HttpException(
-        403,
-        ERROR_MESSAGES.UNAUTHORIZED_ADMIN_ROLE,
-        ERROR_CODES.UNAUTHORIZED_ADMIN_ROLE
-      );
-    }
-    query.type = GodownType.JOBWORK_GODOWN;
-  } else if (dto.type) {
+  if (dto.type) {
     query.type = dto.type;
   }
   if (dto.isActive !== undefined) query.isActive = dto.isActive;

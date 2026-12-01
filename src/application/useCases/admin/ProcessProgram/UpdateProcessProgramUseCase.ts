@@ -6,11 +6,13 @@ import { GodownRepository } from "@/infrastructure/repositories/admin/GodownRepo
 import { UpdateProcessProgramDTO, ProcessProgramType } from "@/shared/dto/admin/processProgramDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
-import { parseVoucherDate } from "@/shared/utils/formatUtils";
+import { getFinancialYearLabel, parseVoucherDate } from "@/shared/utils/formatUtils";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
 import HttpException from "@/shared/exceptions/HttpException";
 import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
+import { GodownType } from "@/domain/entities/admin/Godown";
+import { validateStockModificationAccess } from "@/shared/utils/godownQueryHelper";
 
 @injectable()
 export class UpdateProcessProgramUseCase {
@@ -36,19 +38,90 @@ export class UpdateProcessProgramUseCase {
         );
       }
 
+      // Check regional stock modification access on existing company godown
+      if (existing.companyGodownId) {
+        const existingGodown = await this.godownRepository.findGodownById(
+          existing.companyGodownId._id || existing.companyGodownId
+        );
+        if (existingGodown) {
+          const hasAccess = validateStockModificationAccess(reqAdmin, existingGodown);
+          if (!hasAccess) {
+            throw new HttpException(
+              403,
+              ERROR_MESSAGES.STOCK_MODIFICATION_DENIED,
+              ERROR_CODES.GODOWN_ACCESS_DENIED
+            );
+          }
+        }
+      }
+
       const updateData: any = {
         updatedBy: generateObjectId(reqAdmin.userId),
       };
 
+      if (dto.companyGodownId) {
+        const newCompanyGodown = await this.godownRepository.findGodownById(dto.companyGodownId);
+        if (!newCompanyGodown || newCompanyGodown.isDeleted) {
+          throw new HttpException(404, ERROR_MESSAGES.GODOWN_NOT_FOUND, ERROR_CODES.GODOWN_NOT_FOUND);
+        }
+        if (!newCompanyGodown.isActive) {
+          throw new HttpException(400, ERROR_MESSAGES.GODOWN_INACTIVE, ERROR_CODES.GODOWN_INACTIVE);
+        }
+        if (newCompanyGodown.type !== GodownType.COMPANY_GODOWN) {
+          throw new HttpException(
+            400,
+            "Selected godown must be an active company godown",
+            ERROR_CODES.COMPANY_GODOWN_INVALID
+          );
+        }
+        const hasAccess = validateStockModificationAccess(reqAdmin, newCompanyGodown);
+        if (!hasAccess) {
+          throw new HttpException(
+            403,
+            ERROR_MESSAGES.STOCK_MODIFICATION_DENIED,
+            ERROR_CODES.GODOWN_ACCESS_DENIED
+          );
+        }
+        updateData.companyGodownId = generateObjectId(dto.companyGodownId);
+      }
+
       if (dto.type !== undefined) updateData.type = dto.type;
       if (dto.programNumber !== undefined) {
-        updateData.programNumber = dto.programNumber.trim();
-        updateData.dcNumber = dto.programNumber.trim();
+        const trimmedNumber = dto.programNumber.trim();
+        if (!trimmedNumber) {
+          throw new HttpException(400, "Program / DC number cannot be empty", ERROR_CODES.VALIDATION_ERROR);
+        }
+        updateData.programNumber = trimmedNumber;
+        updateData.dcNumber = trimmedNumber;
       } else if (dto.dcNumber !== undefined) {
-        updateData.programNumber = dto.dcNumber.trim();
-        updateData.dcNumber = dto.dcNumber.trim();
+        const trimmedNumber = dto.dcNumber.trim();
+        if (!trimmedNumber) {
+          throw new HttpException(400, "Program / DC number cannot be empty", ERROR_CODES.VALIDATION_ERROR);
+        }
+        updateData.programNumber = trimmedNumber;
+        updateData.dcNumber = trimmedNumber;
       }
       if (dto.date !== undefined) updateData.date = parseVoucherDate(dto.date);
+
+      const effectiveDate = updateData.date || new Date(existing.date);
+      const effectiveProgramNumber = (updateData.programNumber || existing.programNumber || "").trim();
+      const financialYear = getFinancialYearLabel(effectiveDate);
+      updateData.financialYear = financialYear;
+
+      if (dto.programNumber !== undefined || dto.dcNumber !== undefined || dto.date !== undefined) {
+        const duplicate = await this.processProgramRepository.existsProgramNumberInFinancialYear(
+          effectiveProgramNumber,
+          effectiveDate,
+          id
+        );
+        if (duplicate) {
+          throw new HttpException(
+            409,
+            `Program / DC number '${effectiveProgramNumber}' already exists in financial year ${financialYear}`,
+            ERROR_CODES.DC_NUMBER_ALREADY_EXISTS
+          );
+        }
+      }
       if (dto.isGst !== undefined) updateData.isGst = Boolean(dto.isGst);
       if (dto.vehicleNo !== undefined) updateData.vehicleNo = dto.vehicleNo.trim();
       if (dto.narration !== undefined) updateData.narration = dto.narration.trim();

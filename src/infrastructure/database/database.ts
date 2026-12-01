@@ -15,6 +15,7 @@ import { ItemModel } from "@/domain/entities/admin/Item";
 import { PurchaseModel } from "@/domain/entities/admin/Purchase";
 import { GodownModel } from "@/domain/entities/admin/Godown";
 import { GodownStockModel } from "@/domain/entities/admin/GodownStock";
+import { ProcessProgramModel } from "@/domain/entities/admin/ProcessProgram";
 
 dotenv.config();
 
@@ -48,6 +49,7 @@ export const connectDB = async (logger: Logger) => {
         PurchaseModel,
         GodownModel,
         GodownStockModel,
+        ProcessProgramModel,
       ];
 
       for (const model of modelsToSync) {

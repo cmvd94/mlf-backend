@@ -160,9 +160,10 @@ export class ProcessProgramItem {
   },
 })
 @index(
-  { programNumber: 1 },
+  { programNumber: 1, financialYear: 1 },
   { unique: true, partialFilterExpression: { isDeleted: false } }
 )
+@index({ financialYear: 1 })
 @index({ type: 1 })
 @index({ date: -1 })
 @index({ isGst: 1 })
@@ -170,9 +171,13 @@ export class ProcessProgramItem {
 @index({ "consignee.godownId": 1 })
 @index({ "knittingDetails.godownId": 1 })
 @index({ stockTransferId: 1 })
+@index({ companyGodownId: 1 })
 export class ProcessProgram {
   @prop({ auto: true })
   public _id!: Types.ObjectId;
+
+  @prop({ ref: () => "Godown", required: false })
+  public companyGodownId?: Ref<any>;
 
   @prop({
     type: String,
@@ -190,6 +195,9 @@ export class ProcessProgram {
 
   @prop({ required: true })
   public date!: Date;
+
+  @prop({ type: String, required: false, trim: true })
+  public financialYear?: string;
 
   @prop({ default: false })
   public isGst!: boolean;
