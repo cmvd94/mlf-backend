@@ -39,6 +39,14 @@ export class UpdateGodownUseCase {
         );
       }
 
+      if (data.name !== undefined && data.name !== existing.name) {
+        throw new HttpException(
+          400,
+          ERROR_MESSAGES.GODOWN_NAME_IMMUTABLE,
+          ERROR_CODES.GODOWN_NAME_IMMUTABLE
+        );
+      }
+
       const effectiveType = data.type ?? existing.type;
       if (
         (existing.type === GodownType.COMPANY_GODOWN ||
@@ -82,7 +90,6 @@ export class UpdateGodownUseCase {
         updatedBy: generateObjectId(reqAdmin.userId),
       };
 
-      if (data.name !== undefined) updatePayload.name = data.name;
       if (data.godownId !== undefined) updatePayload.godownId = data.godownId;
       if (data.type !== undefined) updatePayload.type = data.type;
       if (data.description !== undefined) updatePayload.description = data.description;

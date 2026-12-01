@@ -1,11 +1,14 @@
 import { inject, injectable } from "tsyringe";
 import { Logger } from "winston";
 import { HsnCodeRepository } from "@/infrastructure/repositories/admin/HsnCodeRepository";
+import { InventoryMasterUsageRepository } from "@/infrastructure/repositories/admin/InventoryMasterUsageRepository";
 import { CreateHsnCodeDTO, UpdateHsnCodeDTO, InventoryQueryDTO } from "@/shared/dto/admin/inventoryDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
+import HttpException from "@/shared/exceptions/HttpException";
+import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
 
 @injectable()
 export class CreateHsnCodeUseCase {
@@ -59,11 +62,15 @@ export class UpdateHsnCodeUseCase {
 export class DeleteHsnCodeUseCase {
   constructor(
     @inject(HsnCodeRepository) private hsnCodeRepository: HsnCodeRepository,
+    @inject(InventoryMasterUsageRepository) private usageRepository: InventoryMasterUsageRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
   async execute(id: string, reqAdmin: ReqAdminDTO) {
     try {
+      if (await this.usageRepository.isInUse("hsnCode", id)) {
+        throw new HttpException(400, ERROR_MESSAGES.INVENTORY_MASTER_IN_USE, ERROR_CODES.INVENTORY_MASTER_IN_USE);
+      }
       return await this.hsnCodeRepository.deleteHsnCode(id, reqAdmin.userId);
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.HsnCodeUseCase, this.logger);

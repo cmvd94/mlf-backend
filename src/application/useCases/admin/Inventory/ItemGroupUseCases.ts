@@ -1,11 +1,14 @@
 import { inject, injectable } from "tsyringe";
 import { Logger } from "winston";
 import { ItemGroupRepository } from "@/infrastructure/repositories/admin/ItemGroupRepository";
+import { InventoryMasterUsageRepository } from "@/infrastructure/repositories/admin/InventoryMasterUsageRepository";
 import { CreateItemGroupDTO, UpdateItemGroupDTO, InventoryQueryDTO } from "@/shared/dto/admin/inventoryDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
+import HttpException from "@/shared/exceptions/HttpException";
+import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
 
 @injectable()
 export class CreateItemGroupUseCase {
@@ -59,11 +62,15 @@ export class UpdateItemGroupUseCase {
 export class DeleteItemGroupUseCase {
   constructor(
     @inject(ItemGroupRepository) private itemGroupRepository: ItemGroupRepository,
+    @inject(InventoryMasterUsageRepository) private usageRepository: InventoryMasterUsageRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
   async execute(id: string, reqAdmin: ReqAdminDTO) {
     try {
+      if (await this.usageRepository.isInUse("itemGroup", id)) {
+        throw new HttpException(400, ERROR_MESSAGES.INVENTORY_MASTER_IN_USE, ERROR_CODES.INVENTORY_MASTER_IN_USE);
+      }
       return await this.itemGroupRepository.deleteItemGroup(id, reqAdmin.userId);
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.ItemGroupUseCase, this.logger);

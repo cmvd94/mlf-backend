@@ -68,6 +68,17 @@ export class UpdateGodownIsActiveUseCase {
         }
       }
 
+      if (!data.isActive) {
+        const idsWithStock = godowns.map((g: any) => g._id as any);
+        if (await this.godownRepository.hasAssignedStock(idsWithStock)) {
+          throw new HttpException(
+            400,
+            ERROR_MESSAGES.GODOWN_HAS_STOCK,
+            ERROR_CODES.GODOWN_HAS_STOCK
+          );
+        }
+      }
+
       const reqAdminObjectId = generateObjectId(reqAdmin.userId);
       await this.godownRepository.updateGodownIsActive(
         data.godownIds,

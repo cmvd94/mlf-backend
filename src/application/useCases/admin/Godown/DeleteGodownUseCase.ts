@@ -70,6 +70,13 @@ export class DeleteGodownUseCase {
       }
 
       const godownDocObjectId = generateObjectId(id);
+      if (await this.godownRepository.hasAssignedStock([godownDocObjectId])) {
+        throw new HttpException(
+          400,
+          ERROR_MESSAGES.GODOWN_HAS_STOCK,
+          ERROR_CODES.GODOWN_HAS_STOCK
+        );
+      }
       const reqAdminObjectId = generateObjectId(reqAdmin.userId);
 
       // Collect all assigned admins to remove godownId and pincode

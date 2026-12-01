@@ -1,12 +1,15 @@
 import { inject, injectable } from "tsyringe";
 import { Logger } from "winston";
 import { SalesTypeRepository } from "@/infrastructure/repositories/admin/SalesTypeRepository";
+import { InventoryMasterUsageRepository } from "@/infrastructure/repositories/admin/InventoryMasterUsageRepository";
 import { CreateSalesTypeDTO, UpdateSalesTypeDTO } from "@/shared/dto/admin/salesTypeDTO";
 import { InventoryQueryDTO } from "@/shared/dto/admin/inventoryDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
+import HttpException from "@/shared/exceptions/HttpException";
+import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
 
 @injectable()
 export class CreateSalesTypeUseCase {
@@ -60,11 +63,15 @@ export class UpdateSalesTypeUseCase {
 export class DeleteSalesTypeUseCase {
   constructor(
     @inject(SalesTypeRepository) private salesTypeRepository: SalesTypeRepository,
+    @inject(InventoryMasterUsageRepository) private usageRepository: InventoryMasterUsageRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
   async execute(id: string, reqAdmin: ReqAdminDTO) {
     try {
+      if (await this.usageRepository.isInUse("salesType", id)) {
+        throw new HttpException(400, ERROR_MESSAGES.INVENTORY_MASTER_IN_USE, ERROR_CODES.INVENTORY_MASTER_IN_USE);
+      }
       return await this.salesTypeRepository.deleteSalesType(id, reqAdmin.userId);
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.SalesTypeUseCase, this.logger);

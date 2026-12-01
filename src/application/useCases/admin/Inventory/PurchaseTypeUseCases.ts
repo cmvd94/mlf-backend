@@ -1,11 +1,14 @@
 import { inject, injectable } from "tsyringe";
 import { Logger } from "winston";
 import { PurchaseTypeRepository } from "@/infrastructure/repositories/admin/PurchaseTypeRepository";
+import { InventoryMasterUsageRepository } from "@/infrastructure/repositories/admin/InventoryMasterUsageRepository";
 import { CreatePurchaseTypeDTO, UpdatePurchaseTypeDTO, InventoryQueryDTO } from "@/shared/dto/admin/inventoryDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
+import HttpException from "@/shared/exceptions/HttpException";
+import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
 
 @injectable()
 export class CreatePurchaseTypeUseCase {
@@ -59,11 +62,15 @@ export class UpdatePurchaseTypeUseCase {
 export class DeletePurchaseTypeUseCase {
   constructor(
     @inject(PurchaseTypeRepository) private purchaseTypeRepository: PurchaseTypeRepository,
+    @inject(InventoryMasterUsageRepository) private usageRepository: InventoryMasterUsageRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
   async execute(id: string, reqAdmin: ReqAdminDTO) {
     try {
+      if (await this.usageRepository.isInUse("purchaseType", id)) {
+        throw new HttpException(400, ERROR_MESSAGES.INVENTORY_MASTER_IN_USE, ERROR_CODES.INVENTORY_MASTER_IN_USE);
+      }
       return await this.purchaseTypeRepository.deletePurchaseType(id, reqAdmin.userId);
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.PurchaseTypeUseCase, this.logger);

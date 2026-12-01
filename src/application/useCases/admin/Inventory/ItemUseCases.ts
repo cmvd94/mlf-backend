@@ -1,6 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import { Logger } from "winston";
 import { ItemRepository } from "@/infrastructure/repositories/admin/ItemRepository";
+import { InventoryMasterUsageRepository } from "@/infrastructure/repositories/admin/InventoryMasterUsageRepository";
 import { ItemGroupRepository } from "@/infrastructure/repositories/admin/ItemGroupRepository";
 import { UomRepository } from "@/infrastructure/repositories/admin/UomRepository";
 import { PerUnitRepository } from "@/infrastructure/repositories/admin/PerUnitRepository";
@@ -169,11 +170,15 @@ export class UpdateItemUseCase {
 export class DeleteItemUseCase {
   constructor(
     @inject(ItemRepository) private itemRepository: ItemRepository,
+    @inject(InventoryMasterUsageRepository) private usageRepository: InventoryMasterUsageRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
   async execute(id: string, reqAdmin: ReqAdminDTO) {
     try {
+      if (await this.usageRepository.isInUse("item", id)) {
+        throw new HttpException(400, ERROR_MESSAGES.INVENTORY_MASTER_IN_USE, ERROR_CODES.INVENTORY_MASTER_IN_USE);
+      }
       return await this.itemRepository.deleteItem(id, reqAdmin.userId);
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.ItemUseCase, this.logger);

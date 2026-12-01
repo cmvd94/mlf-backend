@@ -29,6 +29,7 @@ import { PerUnitRepository } from "@/infrastructure/repositories/admin/PerUnitRe
 import { ItemGroupRepository } from "@/infrastructure/repositories/admin/ItemGroupRepository";
 import { ItemRepository } from "@/infrastructure/repositories/admin/ItemRepository";
 import { HsnCodeRepository } from "@/infrastructure/repositories/admin/HsnCodeRepository";
+import { InventoryMasterUsageRepository } from "@/infrastructure/repositories/admin/InventoryMasterUsageRepository";
 import { PurchaseRepository } from "@/infrastructure/repositories/admin/PurchaseRepository";
 import { GodownStockRepository } from "@/infrastructure/repositories/admin/GodownStockRepository";
 import {
@@ -173,6 +174,7 @@ export const initAdminDI = () => {
   container.registerSingleton(ItemGroupRepository, ItemGroupRepository);
   container.registerSingleton(ItemRepository, ItemRepository);
   container.registerSingleton(HsnCodeRepository, HsnCodeRepository);
+  container.registerSingleton(InventoryMasterUsageRepository, InventoryMasterUsageRepository);
   container.registerSingleton(PurchaseRepository, PurchaseRepository);
   container.registerSingleton(GodownStockRepository, GodownStockRepository);
   container.registerSingleton(StockSummaryRepository, StockSummaryRepository);

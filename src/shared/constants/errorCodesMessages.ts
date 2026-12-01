@@ -82,12 +82,15 @@ export const ERROR_CODES = {
   GODOWN_BILLING_USER_ROLE_INVALID: "GODOWN_BILLING_USER_ROLE_INVALID",
   GODOWN_BILLING_USER_ACCESS_SCOPE_NOT_MATCH: "GODOWN_BILLING_USER_ACCESS_SCOPE_NOT_MATCH",
   GODOWN_DELETE_FAILED: "GODOWN_DELETE_FAILED",
+  GODOWN_HAS_STOCK: "GODOWN_HAS_STOCK",
+  GODOWN_NAME_IMMUTABLE: "GODOWN_NAME_IMMUTABLE",
   JOBWORK_GODOWN_ADMIN_NOT_ALLOWED: "JOBWORK_GODOWN_ADMIN_NOT_ALLOWED",
   GODOWN_ACCESS_DENIED: "GODOWN_ACCESS_DENIED",
   GODOWN_INACTIVE: "GODOWN_INACTIVE",
   COMPANY_GODOWN_REQUIRED: "COMPANY_GODOWN_REQUIRED",
   COMPANY_GODOWN_INVALID: "COMPANY_GODOWN_INVALID",
   STOCK_MODIFICATION_DENIED: "STOCK_MODIFICATION_DENIED",
+  INVENTORY_MASTER_IN_USE: "INVENTORY_MASTER_IN_USE",
 
   // Inventory & Masters Specific
   PARTY_NOT_FOUND: "PARTY_NOT_FOUND",
@@ -231,12 +234,15 @@ export const ERROR_MESSAGES = {
   GODOWN_BILLING_USER_ROLE_INVALID: "Assigned user is not a billing user",
   GODOWN_BILLING_USER_ACCESS_SCOPE_NOT_MATCH: "Billing user region scope does not match godown region",
   GODOWN_DELETE_FAILED: "Failed to delete godown",
+  GODOWN_HAS_STOCK: "Cannot delete or deactivate a godown while stock is assigned to it",
+  GODOWN_NAME_IMMUTABLE: "Godown name cannot be changed after creation",
   JOBWORK_GODOWN_ADMIN_NOT_ALLOWED: "Admin users cannot be assigned to a jobwork godown",
   GODOWN_ACCESS_DENIED: "You do not have access to this godown based on your hierarchy level and region",
   GODOWN_INACTIVE: "Selected godown is inactive",
   COMPANY_GODOWN_REQUIRED: "Company godown is mandatory for purchase",
   COMPANY_GODOWN_INVALID: "Selected godown must be an active company godown",
   STOCK_MODIFICATION_DENIED: "You do not have permission to modify stock for this company godown based on your hierarchy level and region",
+  INVENTORY_MASTER_IN_USE: "Cannot delete this master because it is referenced by one or more documents",
 
   // Inventory & Masters Specific
   PARTY_NOT_FOUND: "Party not found",

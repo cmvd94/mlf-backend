@@ -1,12 +1,15 @@
 import { inject, injectable } from "tsyringe";
 import { Logger } from "winston";
 import { PartyRepository } from "@/infrastructure/repositories/admin/PartyRepository";
+import { InventoryMasterUsageRepository } from "@/infrastructure/repositories/admin/InventoryMasterUsageRepository";
 import { CounterRepository } from "@/infrastructure/repositories/common/CounterRepository";
 import { CreatePartyDTO, UpdatePartyDTO, InventoryQueryDTO } from "@/shared/dto/admin/inventoryDTO";
 import { ReqAdminDTO } from "@/shared/dto/admin/reqAdminDTO";
 import { generateObjectId } from "@/shared/utils/generateObjectId";
 import { ErrorHandler } from "@/shared/utils/ErrorHandler";
 import { AdminErrorStage } from "@/shared/constants/errorStage";
+import HttpException from "@/shared/exceptions/HttpException";
+import { ERROR_CODES, ERROR_MESSAGES } from "@/shared/constants/errorCodesMessages";
 
 @injectable()
 export class CreatePartyUseCase {
@@ -75,11 +78,15 @@ export class UpdatePartyUseCase {
 export class DeletePartyUseCase {
   constructor(
     @inject(PartyRepository) private partyRepository: PartyRepository,
+    @inject(InventoryMasterUsageRepository) private usageRepository: InventoryMasterUsageRepository,
     @inject("AdminLogger") private logger: Logger
   ) {}
 
   async execute(id: string, reqAdmin: ReqAdminDTO) {
     try {
+      if (await this.usageRepository.isInUse("party", id)) {
+        throw new HttpException(400, ERROR_MESSAGES.INVENTORY_MASTER_IN_USE, ERROR_CODES.INVENTORY_MASTER_IN_USE);
+      }
       return await this.partyRepository.deleteParty(id, reqAdmin.userId);
     } catch (error) {
       ErrorHandler.handleError(error, AdminErrorStage.PartyUseCase, this.logger);

@@ -7,9 +7,21 @@ import {
 import HttpException from "@/shared/exceptions/HttpException";
 import { generateObjectId, generateObjectIdsList } from "@/shared/utils/generateObjectId";
 import { ClientSession, Types } from "mongoose";
+import { GodownStockModel } from "@/domain/entities/admin/GodownStock";
 
 @injectable()
 export class GodownRepository {
+  async hasAssignedStock(godownIds: Types.ObjectId[]): Promise<boolean> {
+    return GodownStockModel.exists({
+      $or: [
+        { godownId: { $in: godownIds } },
+        { companyGodownId: { $in: godownIds } },
+      ],
+      currentStock: { $gt: 0 },
+      isDeleted: false,
+    }).then(Boolean);
+  }
+
   async createGodown(
     data: Partial<Godown>,
     session?: ClientSession
